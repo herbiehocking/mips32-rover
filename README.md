@@ -4,6 +4,10 @@ COMP0068 group coursework (20% of the module). A MIPS32 program for the MARS sim
 
 The full brief and the IPAC peer-assessment guide are on Moodle.
 
+## HTML Link
+
+https://mips32plan.onrender.com
+
 ## Task Allocation
 
 The core requirements are divided into six groups, one per team member.

@@ -46,7 +46,7 @@ Procedure names below are defined in [`architecture.md`](architecture.md), along
 Owns `main`, `dispatch`, `tick`, `do_quit` and the extras hooks.
 
 - Shared state, procedure contract and day-1 skeleton.
-- `dispatch`: offline check first (only R and Q allowed), then branch on the letter; `I` goes to Chen only when extras are on. Prints the invalid-command and offline-rejection messages.
+- `dispatch`: offline check first (only R and Q allowed), then branch on the letter; `X` goes to Victoria's `toggle_extras`; `I` goes to Chen only when extras are on. Prints the invalid-command and offline-rejection messages.
 - `tick`, every second: elapsed + 1; drain PDR unless offline or reset this second; print telemetry; call `extras_after_tick`.
 - Q: Victoria's report if extras are on, then the closing message.
 - Merge into the single submission `.asm`.
@@ -70,7 +70,7 @@ Extra, **Mission Control gauge** (`gauge_update`): battery bar on the Bitmap Dis
 
 Owns `parse_command`, `add_charge`, `do_recharge`, `do_solar`, `do_dock`.
 
-- Parse a line such as `S 3` into a letter and n; R, Q and I stand alone. Invalid returns `$v0 = 0`; the parser never prints.
+- Parse a line such as `S 3` into a letter and n; R, Q, I and X stand alone. Invalid returns `$v0 = 0`; the parser never prints.
 - `add_charge`: guards against overflow, caps at MBC, prints the cap error only when a request exceeds MBC.
 - C n (+n), S n (+2n), D n (+2n), each confirming only on success.
 
@@ -109,7 +109,7 @@ Owns testing, `extras_on`, `disclaimer.txt`.
 
 - Expected transcripts from day 1; run them after every merge; report mismatches as issues.
 - Check every message against the brief, character for character.
-- `extras_on` switch, off by default.
-- `disclaimer.txt` (each extra and how to enable it); make sure everyone submits IPAC.
+- `toggle_extras` for the `X` command; extras start off.
+- `disclaimer.txt` (each extra, and that `X` turns them on); make sure everyone submits IPAC.
 
 Extra, **Mission report** (`record_event`, `report_update`, `report_print`): counters in one array indexed by command; energy gained and spent, min/max charge, seconds offline; printed on Q before the closing message, with Luis's forecast.

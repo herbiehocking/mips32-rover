@@ -18,6 +18,7 @@ BOOT
       R   -> charge = IBC; reset_skip = 1
       Q   -> report_print if extras on; closing message; exit
       I   -> do_info if extras on, otherwise invalid
+      X   -> toggle_extras (Victoria)
       invalid -> both invalid lines
       success and extras on -> record_event
     a second has passed -> tick (Herbie)
@@ -48,6 +49,7 @@ Extras hooks return at once when `extras_on` is 0.
 | `dispatch` | Herbie | `$a0` = letter, `$a1` = n | `$v0` = 1 if quit |
 | `tick` | Herbie | | One second |
 | `event_loop` / `print_telemetry` | Jin | | Polls keyboard and clock; prints telemetry |
+| `toggle_extras` | Victoria | | Flips `extras_on`; prints `Extras enabled.` or `Extras disabled.` |
 | `record_event` | Herbie (Victoria, Chen) | `$a0` = letter, `$a1` = change | Extras hook, from `dispatch` after a successful command: Victoria's counters, Chen's `flags_update` |
 | `extras_after_tick` | Herbie (Ellie, Luis, Chen, Victoria) | `$a0` = drain this second | Extras hook, from `tick`: `gauge_update`, `forecast_update`, `flags_update`, `report_update` |
 | `do_info` | Chen (Luis) | | Extras hook, from `dispatch` on `I`: status output, then `forecast_print` |
@@ -68,7 +70,8 @@ Extras hooks return at once when `extras_on` is 0.
 - **Invalid input always prints both lines:** `Invalid command. Use C n | S n | D n | T n | R | Q.` then `n should be positive`.
 - **IBC > MBC** asks for IBC again and keeps the first two values.
 - **Offline marker** has two spaces: `0/20  -- ROVER OFFLINE --`.
-- **Extras** are off by default (`extras_on`) and start only once the core passes the sample scenario.
+- **Extras** are off by default and toggled with the `X` command, which prints `Extras enabled.` or `Extras disabled.`. Work on extras starts only once the core passes the sample scenario.
+- **`command_buffer`** holds the typed line null-terminated, with no newline.
 
 ### Sample scenario (PDR 2, MBC 20, IBC 8, extras off)
 
@@ -96,5 +99,6 @@ Telemetry also prints for the seconds in between; these lines must match exactly
 - Offline: C/S/D/T print `Rover is offline. Perform a reset (R) to continue.`; R and Q work; no drain.
 - R restores the configured IBC, not 5.
 - Unknown, lowercase, missing, zero, negative or extra arguments: both invalid lines, charge unchanged.
+- `X` turns extras on and off; with extras off, `I` is invalid.
 - Huge n does not overflow; the clock rolls from 00:59 to 01:00.
 - Typing pauses mid-command: clock and drain keep going.

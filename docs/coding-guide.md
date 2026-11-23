@@ -1,6 +1,6 @@
 # Coding guide
 
-Starter material for each role. The snippets are teaching examples with TODOs, not finished code: complete them yourself and test in MARS. Roles are in [`PLAN.md`](PLAN.md); the procedure contract, decisions and expected output are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Starter material for each role. The snippets are teaching examples with TODOs, not finished code: complete them yourself and test in MARS. Roles are in [`plan.md`](plan.md); procedures, rules and expected output are in [`architecture.md`](architecture.md).
 
 ## MARS setup
 

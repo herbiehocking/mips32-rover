@@ -4,9 +4,9 @@ A Planetary Rover Power Controller in MIPS32 for the MARS simulator. The rover's
 
 ## Docs
 
-- [`docs/PLAN.md`](docs/PLAN.md): marks, extras and roles
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): program flow, shared state, decisions, expected behaviour (tests), procedure contract, extras hooks and register conventions
-- [`docs/CODING_GUIDE.md`](docs/CODING_GUIDE.md): MARS setup and MIPS starter code for each role
+- [`docs/plan.md`](docs/plan.md): marks, extras and roles
+- [`docs/architecture.md`](docs/architecture.md): how it works, procedures and register conventions, rules and expected behaviour (tests)
+- [`docs/coding-guide.md`](docs/coding-guide.md): MARS setup and MIPS starter code for each role
 
 Tasks and progress are tracked on the **mips32-rover** GitHub Project (repo › Projects tab).
 
@@ -18,8 +18,8 @@ Tasks and progress are tracked on the **mips32-rover** GitHub Project (repo › 
 
 ## Contributing
 
-1. Your issues are already created and assigned to you: open the project board and check **My items**.
-2. Pull `main`, then make a branch for the issue: `git switch -c 7-subtract-charge`.
+1. Github issues are assigned to each member: open the project board and check **My items**.
+2. Pull `main`, then make a branch for the issue: e.g. `git switch -c 7-subtract-charge`.
 3. Commit small and often.
 4. Open a pull request with `Closes #7` in the description. Someone else tests it in MARS before it is merged.
 5. Never commit directly to `main`.
@@ -29,8 +29,3 @@ Tasks and progress are tracked on the **mips32-rover** GitHub Project (repo › 
 - One `.asm` file, uploaded through the Moodle link (no email).
 - `disclaimer.txt` (contents to be agreed).
 - Each member submits their own IPAC form on Moodle.
-
-## Rules
-
-- This repo is private. Do not copy code from former students or online sources.
-- Only claim work, features and tests the team actually did.

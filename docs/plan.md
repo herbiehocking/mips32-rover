@@ -39,7 +39,7 @@
 
 ## Roles
 
-Procedure names below are defined in [`ARCHITECTURE.md`](ARCHITECTURE.md), along with the flow, shared state, decisions, expected behaviour (tests), contract, extras hooks and register conventions.
+Procedure names below are defined in [`architecture.md`](architecture.md), along with the flow, shared state, procedures, register conventions, rules and expected behaviour.
 
 ### Herbie: Main program and integration (18%)
 

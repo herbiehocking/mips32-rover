@@ -1,8 +1,10 @@
 # Architecture
 
-How the program fits together and how it must behave. Roles are in [`PLAN.md`](PLAN.md).
+How the program fits together and how it must behave. Roles are in [`plan.md`](plan.md).
 
-## Flow
+## How it works
+
+### Flow
 
 ```
 BOOT
@@ -26,19 +28,47 @@ BOOT
       extras_after_tick
 ```
 
-## Shared state
+**Shared state.** In `.data`: `charge`, `IBC`, `PDR`, `MBC`, `elapsed`, `offline`, `reset_skip`, `command_buffer`, `extras_on`. The charge only changes through `add_charge` and `subtract_charge`.
 
-In `.data`: `charge`, `IBC`, `PDR`, `MBC`, `elapsed`, `offline`, `reset_skip`, `command_buffer`, `extras_on`. The charge only changes through `add_charge` and `subtract_charge`.
+## Code interface
 
-## Decisions
+### Procedures
+
+Extras hooks return at once when `extras_on` is 0.
+
+| Procedure | Owner | In | Out / effect |
+|---|---|---|---|
+| `config_read` | Ellie | | PDR, MBC, IBC stored; summary printed |
+| `parse_positive` | Ellie | `$a0` = text | `$v0` = positive integer, or 0 |
+| `parse_command` | Luis | `$a0` = line | `$v0` = letter or 0; `$v1` = n |
+| `add_charge` | Luis | `$a0` = amount | `$v0` = 1 if capped (prints cap error) |
+| `subtract_charge` | Chen | `$a0` = amount | `$v0` = 1 if newly offline (prints offline error) |
+| `do_recharge` / `do_solar` / `do_dock` | Luis | `$a0` = n | `$v0` = 1 on success; confirmation only if not capped |
+| `do_traverse` / `do_reset` | Chen | `$a0` = n | `$v0` = 1 on success; confirmation only if still online |
+| `dispatch` | Herbie | `$a0` = letter, `$a1` = n | `$v0` = 1 if quit |
+| `tick` | Herbie | | One second |
+| `event_loop` / `print_telemetry` | Jin | | Polls keyboard and clock; prints telemetry |
+| `record_event` | Herbie (Victoria, Chen) | `$a0` = letter, `$a1` = change | Extras hook, from `dispatch` after a successful command: Victoria's counters, Chen's `flags_update` |
+| `extras_after_tick` | Herbie (Ellie, Luis, Chen, Victoria) | `$a0` = drain this second | Extras hook, from `tick`: `gauge_update`, `forecast_update`, `flags_update`, `report_update` |
+| `do_info` | Chen (Luis) | | Extras hook, from `dispatch` on `I`: status output, then `forecast_print` |
+| `report_print` | Victoria (Luis) | | Extras hook, from `do_quit`: mission report with the forecast |
+
+### Register conventions
+
+- Arguments in `$a0` to `$a3`, results in `$v0` and `$v1`; `$t` registers can be overwritten by any call.
+- Save `$ra` (and any `$s` you change) on the stack in procedures that call `jal`.
+- Prefix internal labels with the procedure name (`add_charge_capped:`).
+- Never reword the required messages.
+
+## Behaviour
+
+### Rules
 
 - **Telemetry prints every second.** After each line, the prompt and anything already typed are printed again.
 - **Invalid input always prints both lines:** `Invalid command. Use C n | S n | D n | T n | R | Q.` then `n should be positive`.
 - **IBC > MBC** asks for IBC again and keeps the first two values.
 - **Offline marker** has two spaces: `0/20  -- ROVER OFFLINE --`.
 - **Extras** are off by default (`extras_on`) and start only once the core passes the sample scenario.
-
-## Expected behaviour
 
 ### Sample scenario (PDR 2, MBC 20, IBC 8, extras off)
 
@@ -68,36 +98,3 @@ Telemetry also prints for the seconds in between; these lines must match exactly
 - Unknown, lowercase, missing, zero, negative or extra arguments: both invalid lines, charge unchanged.
 - Huge n does not overflow; the clock rolls from 00:59 to 01:00.
 - Typing pauses mid-command: clock and drain keep going.
-
-## Procedure contract
-
-| Procedure | Owner | In | Out / effect |
-|---|---|---|---|
-| `config_read` | Ellie | | PDR, MBC, IBC stored; summary printed |
-| `parse_positive` | Ellie | `$a0` = text | `$v0` = positive integer, or 0 |
-| `parse_command` | Luis | `$a0` = line | `$v0` = letter or 0; `$v1` = n |
-| `add_charge` | Luis | `$a0` = amount | `$v0` = 1 if capped (prints cap error) |
-| `subtract_charge` | Chen | `$a0` = amount | `$v0` = 1 if newly offline (prints offline error) |
-| `do_recharge` / `do_solar` / `do_dock` | Luis | `$a0` = n | `$v0` = 1 on success; confirmation only if not capped |
-| `do_traverse` / `do_reset` | Chen | `$a0` = n | `$v0` = 1 on success; confirmation only if still online |
-| `dispatch` | Herbie | `$a0` = letter, `$a1` = n | `$v0` = 1 if quit |
-| `tick` | Herbie | | One second |
-| `event_loop` / `print_telemetry` | Jin | | Polls keyboard and clock; prints telemetry |
-
-## Extras hooks
-
-Built into the core; each returns at once when `extras_on` is 0.
-
-| Hook | Called from | Calls |
-|---|---|---|
-| `record_event($a0 = letter, $a1 = change)` | `dispatch`, after a successful command | Victoria's counters, Chen's `flags_update` |
-| `extras_after_tick($a0 = drain this second)` | `tick` | `gauge_update`, `forecast_update`, `flags_update`, `report_update` |
-| `do_info` | `dispatch`, on `I` | Chen's status output, Luis's `forecast_print` |
-| `report_print` | `do_quit` | Victoria's report, Luis's forecast |
-
-## Register conventions
-
-- Arguments in `$a0` to `$a3`, results in `$v0` and `$v1`; `$t` registers can be overwritten by any call.
-- Save `$ra` (and any `$s` you change) on the stack in procedures that call `jal`.
-- Prefix internal labels with the procedure name (`add_charge_capped:`).
-- Never reword the required messages.

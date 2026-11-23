@@ -76,20 +76,21 @@ Extras hooks return at once when `extras_on` is 0.
 ### Sample scenario (PDR 2, MBC 20, IBC 8, extras off)
 
 Telemetry also prints for the seconds in between; these lines must match exactly.
+A test only passes after running it in MARS, not from reading the expected output.
 
-| Time / input | Expected output |
-|---|---|
-| Startup 2, 20, 8 | `Configuration accepted. PDR = 2, MBC = 20, IBC = 8` |
-| 3 s idle | `[t=00:03] Charge: 2/20` |
-| `C 6` | `Recharge accepted: +6 units.` then `[t=00:04] Charge: 6/20` |
-| `S 3` | `Solar array aligned: +6 units.` then `[t=00:05] Charge: 10/20` |
-| `D 2` | `Docked at charging station: +4 units.` then `[t=00:06] Charge: 12/20` |
-| `T 2` | `Traverse executed: -6 units.` then `[t=00:07] Charge: 4/20` |
-| `C 30` | `Error, maximum battery capacity reached! Capped to the Max.` then `[t=00:08] Charge: 18/20` |
-| 7 s idle | `[t=00:15] Charge: 4/20` |
-| `T 3` | `Error, charge level equal to or less than 0. Rover is offline!` then `[t=00:16] Charge: 0/20  -- ROVER OFFLINE --` |
-| `R` | `Systems reset. Rover back online.` then `[t=00:17] Charge: 8/20` |
-| `Q` | `Telemetry link closed. Mission session ended.` |
+| Time / input | Expected output | Why |
+|---|---|---|
+| Startup 2, 20, 8 | `Configuration accepted. PDR = 2, MBC = 20, IBC = 8` | Values as entered |
+| 3 s idle | `[t=00:03] Charge: 2/20` | 8 - 3x2 = 2 |
+| `C 6` | `Recharge accepted: +6 units.` then `[t=00:04] Charge: 6/20` | 2 + 6 - 2 = 6 |
+| `S 3` | `Solar array aligned: +6 units.` then `[t=00:05] Charge: 10/20` | 6 + 6 - 2 = 10 |
+| `D 2` | `Docked at charging station: +4 units.` then `[t=00:06] Charge: 12/20` | 10 + 4 - 2 = 12 |
+| `T 2` | `Traverse executed: -6 units.` then `[t=00:07] Charge: 4/20` | 12 - 6 - 2 = 4 |
+| `C 30` | `Error, maximum battery capacity reached! Capped to the Max.` then `[t=00:08] Charge: 18/20` | Capped at 20, then drain 2 |
+| 7 s idle | `[t=00:15] Charge: 4/20` | 18 - 7x2 = 4 |
+| `T 3` | `Error, charge level equal to or less than 0. Rover is offline!` then `[t=00:16] Charge: 0/20  -- ROVER OFFLINE --` | 4 - 9 <= 0, so offline |
+| `R` | `Systems reset. Rover back online.` then `[t=00:17] Charge: 8/20` | Back to IBC; no drain this second |
+| `Q` | `Telemetry link closed. Mission session ended.` | No further telemetry |
 
 ### Edge cases
 

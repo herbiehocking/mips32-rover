@@ -8,7 +8,7 @@ A Planetary Rover Power Controller in MIPS32 for the MARS simulator. The rover's
 - [`docs/architecture.md`](docs/architecture.md): how it works, procedures and register conventions, rules and expected behaviour (tests)
 - [`docs/coding-guide.md`](docs/coding-guide.md): MARS setup and MIPS starter code for each role
 
-Tasks and progress are tracked on the **mips32-rover** GitHub Project (repo › Projects tab).
+Tasks and progress are tracked on the **MIPS32 Rover** GitHub Project (repo › Projects tab).
 
 ## Running
 

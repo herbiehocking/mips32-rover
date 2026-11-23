@@ -18,7 +18,7 @@ Tasks and progress are tracked on the **mips32-rover** GitHub Project (repo › 
 
 ## Contributing
 
-1. Pick up an issue on the project board and assign yourself.
+1. Your issues are already created and assigned to you: open the project board and check **My items**.
 2. Pull `main`, then make a branch for the issue: `git switch -c 7-subtract-charge`.
 3. Commit small and often.
 4. Open a pull request with `Closes #7` in the description. Someone else tests it in MARS before it is merged.

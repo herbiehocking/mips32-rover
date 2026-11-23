@@ -33,7 +33,7 @@
 
 ## Getting started
 
-- **Herbie sets up a skeleton on day 1** (every procedure a stub), creates the GitHub Project and issues, and merges pull requests as they land.
+- **Herbie sets up a skeleton on day 1** (every procedure a stub), creates the GitHub Project, creates and assigns everyone's issues, and merges pull requests as they land.
 - **Jin delivers a simple blocking version first** (syscall 8 input) so everyone can test early; MMIO polling replaces it later.
 - **Victoria writes the expected transcripts from day 1** and checks every pull request against them.
 

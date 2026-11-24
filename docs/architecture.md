@@ -29,7 +29,21 @@ BOOT
       extras_after_tick
 ```
 
-**Shared state.** In `.data`: `charge`, `IBC`, `PDR`, `MBC`, `elapsed`, `offline`, `reset_skip`, `command_buffer`, `extras_on`. The charge only changes through `add_charge` and `subtract_charge`.
+### Shared state
+
+Defined once in `.data` and used across everyone's code. The charge only changes through `add_charge` and `subtract_charge`.
+
+| Variable | Holds |
+|---|---|
+| `charge` | Current battery charge, always 0 to MBC |
+| `IBC` | Initial battery charge from startup (restored by R) |
+| `PDR` | Power drain rate: charge lost each second |
+| `MBC` | Maximum battery capacity |
+| `elapsed` | Seconds since telemetry began (for `[t=mm:ss]`) |
+| `offline` | 1 when the rover is offline, else 0 |
+| `reset_skip` | 1 if R was used this second, so that second's drain is skipped |
+| `command_buffer` | The typed line, null-terminated, no newline |
+| `extras_on` | 1 when extras are switched on with `X`, else 0 |
 
 ## Code interface
 
@@ -41,6 +55,7 @@ Extras hooks return at once when `extras_on` is 0.
 |---|---|---|---|
 | `config_read` | Ellie | | PDR, MBC, IBC stored; summary printed |
 | `parse_positive` | Ellie | `$a0` = text | `$v0` = positive integer, or 0 |
+| `print_str` / `print_int` | Ellie | `$a0` = string address / integer | Prints it |
 | `parse_command` | Luis | `$a0` = line | `$v0` = letter or 0; `$v1` = n |
 | `add_charge` | Luis | `$a0` = amount | `$v0` = 1 if capped (prints cap error) |
 | `subtract_charge` | Chen | `$a0` = amount | `$v0` = 1 if newly offline (prints offline error) |
@@ -54,6 +69,47 @@ Extras hooks return at once when `extras_on` is 0.
 | `extras_after_tick` | Herbie (Ellie, Luis, Chen, Victoria) | `$a0` = drain this second | Extras hook, from `tick`: `gauge_update`, `forecast_update`, `flags_update`, `report_update` |
 | `do_info` | Chen (Luis) | | Extras hook, from `dispatch` on `I`: status output, then `forecast_print` |
 | `report_print` | Victoria (Luis) | | Extras hook, from `do_quit`: mission report with the forecast |
+| `gauge_update` | Ellie | | Extra, from `extras_after_tick`: redraws the gauge |
+| `forecast_update` | Luis | `$a0` = drain this second | Extra, from `extras_after_tick`: updates the average |
+| `forecast_print` | Luis | | Extra, from `do_info` and `report_print`: prints time to empty |
+| `flags_update` | Chen | | Extra, from the hooks: updates the status flags and low-battery warning |
+| `report_update` | Victoria | `$a0` = drain this second | Extra, from `extras_after_tick`: updates min/max and offline time |
+
+Only procedures called by someone else are listed; internal helpers (such as `poll_keyboard` or `do_quit`) are up to their owner.
+
+### Messages
+
+Every string lives in Herbie's `.data` section under these labels, copied exactly from the brief. Never retype a message: load its label. Complete lines end with `\n` in the `.asciiz`; parts that continue on the same line do not.
+
+| Label | Exact text | Printed by |
+|---|---|---|
+| `msg_banner` | `=== ROVER POWER CONTROLLER v1.0 ===` | Ellie |
+| `msg_ask_pdr` | `Enter power drain rate PDR (units/sec) [default 1]: ` (ends with a space) | Ellie |
+| `msg_ask_mbc` | `Enter maximum battery capacity MBC [default 15]: ` (ends with a space) | Ellie |
+| `msg_ask_ibc` | `Enter initial battery charge IBC [default 5]: ` (ends with a space) | Ellie |
+| `msg_cfg_pdr` | `Configuration accepted. PDR = ` (after a blank line) | Ellie |
+| `msg_cfg_mbc` | `, MBC = ` | Ellie |
+| `msg_cfg_ibc` | `, IBC = ` | Ellie |
+| `msg_online` | `Rover online. Beginning telemetry.` | Ellie |
+| `msg_prompt` | `Command (C n \| S n \| D n \| T n \| R \| Q): ` (ends with a space) | Jin |
+| `msg_t_open` | `[t=` | Jin |
+| `msg_colon` | `:` | Jin |
+| `msg_t_charge` | `] Charge: ` | Jin |
+| `msg_slash` | `/` | Jin |
+| `msg_offline_tag` | `  -- ROVER OFFLINE --` (two leading spaces) | Jin |
+| `msg_recharge` | `Recharge accepted: +` | Luis |
+| `msg_solar` | `Solar array aligned: +` | Luis |
+| `msg_dock` | `Docked at charging station: +` | Luis |
+| `msg_traverse` | `Traverse executed: -` | Chen |
+| `msg_units` | ` units.` (starts with a space; follows n in every confirmation) | Luis, Chen |
+| `msg_err_cap` | `Error, maximum battery capacity reached! Capped to the Max.` | Luis |
+| `msg_err_offline` | `Error, charge level equal to or less than 0. Rover is offline!` | Chen |
+| `msg_err_rejected` | `Rover is offline. Perform a reset (R) to continue.` | Herbie |
+| `msg_err_invalid` | `Invalid command. Use C n \| S n \| D n \| T n \| R \| Q.` then a new line, then `n should be positive` | Herbie |
+| `msg_reset` | `Systems reset. Rover back online.` | Chen |
+| `msg_quit` | `Telemetry link closed. Mission session ended.` | Herbie |
+| `msg_extras_on` | `Extras enabled.` | Victoria |
+| `msg_extras_off` | `Extras disabled.` | Victoria |
 
 ### Register conventions
 

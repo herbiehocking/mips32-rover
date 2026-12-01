@@ -12,7 +12,7 @@ Tasks and progress are tracked on the **MIPS32 Rover** GitHub Project (repo › 
 
 ## Running
 
-1. Open the `.asm` file in [MARS](https://computerscience.missouristate.edu/mars-mips-simulator.htm).
+1. Open any file in `src/` in [MARS](https://computerscience.missouristate.edu/mars-mips-simulator.htm), with **Settings › Assemble all files in directory** and **Settings › Initialize Program Counter to global 'main' if defined** ticked.
 2. **Tools › Keyboard and Display MMIO Simulator › Connect to MIPS.**
 3. Assemble and run. Enter the configuration in the Run I/O console, then type commands in the MMIO keyboard.
 4. Type `X` to switch the extra features on or off.

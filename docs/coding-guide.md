@@ -57,6 +57,8 @@ my_procedure:
 
 ### Herbie: Shared state, dispatcher, tick
 
+The real versions are in `src/data.asm` and `src/main.asm`; this is the shape.
+
 ```mips
 # Herbie: shared variables (agree these names first)
 .data
@@ -78,7 +80,9 @@ main:
     jal config_read        # Ellie fills PDR/MBC/IBC
     lw  $t0, IBC
     sw  $t0, charge
-    j   event_loop         # Jin's loop
+    jal event_loop         # Jin's loop, returns after Q
+    li  $v0, 10            # exit
+    syscall
 
 # Jin's loop calls this when a complete line arrives
 # $a0 = command ASCII, $a1 = positive argument

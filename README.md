@@ -2,8 +2,6 @@
 
 A Planetary Rover Power Controller in MIPS32 for the MARS simulator. The rover's battery drains every second, and the operator can recharge, align the solar panels, dock, traverse, reset or quit.
 
-**Docs site:** https://herbiehocking.github.io/mips32-rover/
-
 ## Docs
 
 - [`docs/plan.md`](docs/plan.md): marks, extras and roles

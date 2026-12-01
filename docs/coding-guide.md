@@ -7,16 +7,19 @@ Starter material for each role. The snippets are teaching examples with TODOs, n
 ### MARS setup
 
 1. [Download MARS](https://computerscience.missouristate.edu/mars-mips-simulator.htm) and open it (Java required).
-2. Create an `.asm` file and practise your own module on its own first.
-3. For input polling: **Tools › Keyboard and Display MMIO Simulator › Connect to MIPS**.
-4. Assemble and run. Enter the configuration in the Run I/O console, then type commands in the MMIO keyboard. Type `X` to switch the extras on or off.
-5. Check every timestamp, charge level and exact English message.
+2. In the **Settings** menu (MARS remembers these):
+   - **On:** Assemble all files in directory; Initialize Program Counter to global 'main' if defined; Permit extended (pseudo) instructions and formats.
+   - **Off:** Delayed branching; Popup dialog for input syscalls.
+   - **Memory Configuration:** leave on Default (`.data` at `0x10010000`, Bitmap Display at `0x10040000`).
+3. Open `src/main.asm`, then **Run › Assemble** and **Run › Go**. Until the stubs are filled in, it just prints `-- program is finished running --`.
+4. For input polling: **Tools › Keyboard and Display MMIO Simulator › Connect to MIPS**.
+5. Assemble and run. Enter the configuration in the Run I/O console, then type commands in the MMIO keyboard. Type `X` to switch the extras on or off.
+6. Check every timestamp, charge level and exact English message.
 
 ### Working across several files
 
 - Each module lives in its own file under `src/`.
 - Any label another file uses must be declared with `.globl` (for example `.globl subtract_charge`), including `main` and the shared state.
-- **Settings › Assemble all files in directory** and **Settings › Initialize Program Counter to global 'main' if defined**.
 - Herbie combines everything into the single submission `.asm` and tests it on its own.
 
 ### Useful syscalls

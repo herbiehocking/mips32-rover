@@ -23,11 +23,13 @@ parse_positive:
 # print_str: print a null-terminated string.
 #   In:  $a0 = string address
 print_str:
-        # TODO: syscall 4
+        li      $v0, 4
+        syscall
         jr   $ra
 
 # print_int: print an integer.
 #   In:  $a0 = integer
 print_int:
-        # TODO: syscall 1
+        li      $v0, 1
+        syscall
         jr   $ra

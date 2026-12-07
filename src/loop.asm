@@ -159,6 +159,73 @@ event_loop_newline:
 event_loop_newline_done:
         jr   $ra
 
-# print_telemetry: done in #19.
+# print_telemetry: [t=mm:ss] Charge: c/MBC, plus msg_offline_tag when offline,
+#   then reprint msg_prompt and anything already typed.
+#   In:  nothing (reads elapsed, charge, MBC, offline)
+#   Out: nothing
 print_telemetry:
+        addi $sp, $sp, -4
+        sw   $ra, 0($sp)
+
+        jal  event_loop_newline         # never print on the prompt line
+
+        la   $a0, msg_t_open            # [t=
+        li   $v0, 4
+        syscall
+
+        lw   $t0, elapsed               # mm = elapsed / 60, ss = elapsed % 60
+        li   $t1, 60
+        divu $t0, $t1
+        mflo $a0
+        jal  print_telemetry_two
+        la   $a0, msg_colon
+        li   $v0, 4
+        syscall
+        lw   $t0, elapsed
+        li   $t1, 60
+        divu $t0, $t1
+        mfhi $a0
+        jal  print_telemetry_two
+
+        la   $a0, msg_t_charge          # ] Charge:
+        li   $v0, 4
+        syscall
+        lw   $a0, charge
+        li   $v0, 1
+        syscall
+        la   $a0, msg_slash
+        li   $v0, 4
+        syscall
+        lw   $a0, MBC
+        li   $v0, 1
+        syscall
+
+        la   $a0, msg_newline           # online: end the line
+        lw   $t0, offline
+        beq  $t0, $zero, print_telemetry_end
+        la   $a0, msg_offline_tag       # offline: "  -- ROVER OFFLINE --\n"
+print_telemetry_end:
+        li   $v0, 4
+        syscall
+        li   $t0, 1
+        sw   $t0, event_loop_bol
+
+        jal  event_loop_prompt          # prompt and typed text again
+
+        lw   $ra, 0($sp)
+        addi $sp, $sp, 4
+        jr   $ra
+
+# print_telemetry_two: print $a0 with at least two digits (7 -> 07).
+print_telemetry_two:
+        move $t0, $a0
+        slti $t1, $t0, 10
+        beq  $t1, $zero, print_telemetry_two_num
+        li   $a0, '0'
+        li   $v0, 11
+        syscall
+print_telemetry_two_num:
+        move $a0, $t0
+        li   $v0, 1
+        syscall
         jr   $ra

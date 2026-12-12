@@ -1,0 +1,33 @@
+#############
+# USE OF AI #
+#############
+
+Luis: AI was used to review and debug code and to explain unfamiliar 
+MIPS instructions, including divu, mflo and mfhi. These instructions 
+perform unsigned integer division and retrieve the quotient and 
+remainder. They were used in the power forecast to estimate the 
+remaining battery time using fixed-point arithmetic, without 
+directly multiplying the charge by 16. This avoids a potential 
+overflow when the battery charge is too large to be multiplied 
+by 16 in a 32-bit register.
+
+##################
+# EXTRA FEATURES #
+##################
+
+A) POWER FORECAST (To be reviewed)
+
+The power forecast estimates how many seconds the rover can operate
+before its battery runs out. It uses an average of recent battery 
+consumption, giving more importance to the latest values. Fixed-point 
+arithmetic is used to preserve fractional values by reserving 4 bits
+for the fractional part.
+
+The estimated time remaining is calculated by dividing the current 
+battery charge by the average consumption rate. Once integrated, 
+the forecast will consider both natural battery drain (PDR) and 
+additional consumption from traversal commands (T n).
+
+The forecast will be displayed using the I command and in the mission
+report when quitting with Q, provided that extra features have been 
+enabled using X.

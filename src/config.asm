@@ -7,12 +7,100 @@
 #   In:  nothing
 #   Out: PDR, MBC, IBC stored. IBC > MBC asks for IBC again and keeps the first two.
 config_read:
-        # TODO: msg_banner, msg_ask_pdr / msg_ask_mbc / msg_ask_ibc with syscall 8
-        # TODO: blank line -> default (1, 15, 5); otherwise parse_positive
-        # TODO: msg_cfg_pdr, PDR, msg_cfg_mbc, MBC, msg_cfg_ibc, IBC, msg_newline, msg_online
-        jr   $ra
+        addiu $sp, $sp, -8
+        sw    $ra, 4($sp)
 
-# parse_positive: read a positive integer from text.
+        la    $a0, msg_banner
+        jal   print_str
+
+        la    $a0, msg_ask_pdr
+        li    $a1, 1
+        jal   config_read_value
+        sw    $v0, PDR
+
+        la    $a0, msg_ask_mbc
+        li    $a1, 15
+        jal   config_read_value
+        sw    $v0, MBC
+
+config_read_ask_ibc:
+        la    $a0, msg_ask_ibc
+        li    $a1, 5
+        jal   config_read_value
+        lw    $t0, MBC
+        bgt   $v0, $t0, config_read_ask_ibc
+        sw    $v0, IBC
+
+        la    $a0, msg_cfg_pdr
+        jal   print_str
+        lw    $a0, PDR
+        jal   print_int
+
+        la    $a0, msg_cfg_mbc
+        jal   print_str
+        lw    $a0, MBC
+        jal   print_int
+
+        la    $a0, msg_cfg_ibc
+        jal   print_str
+        lw    $a0, IBC
+        jal   print_int
+
+        la    $a0, msg_newline
+        jal   print_str
+        la    $a0, msg_online
+        jal   print_str
+
+        lw    $ra, 4($sp)
+        addiu $sp, $sp, 8
+        jr    $ra
+
+# Read one configuration value 
+# In:  $a0 = address of the prompt, $a1 = default value
+# Out: $v0 = accepted value
+config_read_value:
+        addiu $sp, $sp, -80
+        sw    $ra, 76($sp)
+        sw    $a0, 72($sp)
+        sw    $a1, 68($sp)
+        # the first 64 bytes on the stack hold the typed line 
+
+config_read_value_ask:
+        lw    $a0, 72($sp)
+        jal   print_str
+
+        move  $a0, $sp
+        li    $a1, 64
+        li    $v0, 8
+        syscall
+
+        move  $t0, $sp
+
+config_read_value_find_newline:
+        lbu   $t1, 0($t0)
+        beqz  $t1, config_read_value_ask
+        beq   $t1, 10, config_read_value_end_line
+        addiu $t0, $t0, 1
+        j     config_read_value_find_newline
+
+config_read_value_end_line:
+        sb    $zero, 0($t0)
+        beq   $t0, $sp, config_read_value_default
+
+        move  $a0, $sp
+        jal   parse_positive
+        beqz  $v0, config_read_value_ask
+        j     config_read_value_done
+
+config_read_value_default:
+        lw    $v0, 68($sp)
+
+config_read_value_done:
+        lw    $ra, 76($sp)
+        addiu $sp, $sp, 80
+        jr    $ra
+
+# parse_positive: read a positive integer from text. 
 #   In:  $a0 = address of the text
 #   Out: $v0 = the positive integer, or 0 if it is not one (or overflows)
 parse_positive:
@@ -20,7 +108,7 @@ parse_positive:
         li   $v0, 0
         jr   $ra
 
-# print_str: print a null-terminated string.
+# print_str: print a null-terminated string. 
 #   In:  $a0 = string address
 print_str:
         # TODO: syscall 4

@@ -4,7 +4,27 @@
         .globl toggle_extras
 
 # toggle_extras: flip extras_on, print msg_extras_on or msg_extras_off.
-#   Extras start off.
+#   Extras start off. Turning them on records the charge at that moment,
+#   so the mission report has a starting low/high.
 toggle_extras:
-        # TODO
-        jr   $ra
+        addiu $sp, $sp, -8
+        sw    $ra, 4($sp)
+
+        lw    $t0, extras_on
+        xori  $t0, $t0, 1
+        sw    $t0, extras_on
+        beq   $t0, $zero, toggle_extras_off
+
+        jal   report_span            # first sample for lowest/highest charge
+        la    $a0, msg_extras_on
+        j     toggle_extras_print
+
+toggle_extras_off:
+        la    $a0, msg_extras_off
+
+toggle_extras_print:
+        jal   print_str
+
+        lw    $ra, 4($sp)
+        addiu $sp, $sp, 8
+        jr    $ra

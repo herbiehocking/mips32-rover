@@ -18,40 +18,179 @@ main:
 #   In:  $a0 = command letter (0 if invalid), $a1 = n
 #   Out: $v0 = 1 if the program should quit, else 0
 dispatch:
-        # TODO: save $ra (this procedure calls jal)
-        # TODO: offline and not R or Q -> print msg_err_rejected
-        # TODO: C n -> do_recharge, S n -> do_solar, D n -> do_dock, T n -> do_traverse, R -> do_reset
-        # TODO: Q -> do_quit (report_print if extras on, msg_quit), return $v0 = 1
-        # TODO: X -> toggle_extras; I -> do_info only when extras_on, otherwise invalid
-        # TODO: invalid -> print msg_err_invalid
-        # TODO: success and extras_on -> record_event
-        li   $v0, 0
-        jr   $ra
+        addiu $sp, $sp, -24
+        sw    $ra, 20($sp)
+        sw    $s0, 16($sp)          # command letter
+        sw    $s1, 12($sp)          # n
+        sw    $s2, 8($sp)           # charge before the command
+        move  $s0, $a0
+        move  $s1, $a1
+
+        beq   $s0, $zero, dispatch_invalid
+
+        lw    $t0, offline
+        beq   $t0, $zero, dispatch_online
+        li    $t1, 'R'
+        beq   $s0, $t1, dispatch_reset
+        li    $t1, 'Q'
+        beq   $s0, $t1, dispatch_quit
+        la    $a0, msg_err_rejected
+        jal   print_str
+        j     dispatch_zero
+
+dispatch_online:
+        li    $t1, 'C'
+        beq   $s0, $t1, dispatch_recharge
+        li    $t1, 'S'
+        beq   $s0, $t1, dispatch_solar
+        li    $t1, 'D'
+        beq   $s0, $t1, dispatch_dock
+        li    $t1, 'T'
+        beq   $s0, $t1, dispatch_traverse
+        li    $t1, 'R'
+        beq   $s0, $t1, dispatch_reset
+        li    $t1, 'Q'
+        beq   $s0, $t1, dispatch_quit
+        li    $t1, 'X'
+        beq   $s0, $t1, dispatch_extras
+        li    $t1, 'I'
+        beq   $s0, $t1, dispatch_info
+
+dispatch_invalid:
+        la    $a0, msg_err_invalid
+        jal   print_str
+        j     dispatch_zero
+
+dispatch_recharge:
+        lw    $s2, charge
+        move  $a0, $s1
+        jal   do_recharge
+        j     dispatch_result
+dispatch_solar:
+        lw    $s2, charge
+        move  $a0, $s1
+        jal   do_solar
+        j     dispatch_result
+dispatch_dock:
+        lw    $s2, charge
+        move  $a0, $s1
+        jal   do_dock
+        j     dispatch_result
+dispatch_traverse:
+        lw    $s2, charge
+        move  $a0, $s1
+        jal   do_traverse
+        j     dispatch_result
+dispatch_reset:
+        lw    $s2, charge
+        jal   do_reset
+        j     dispatch_result
+
+# $v0 = 1 means the command succeeded. Record the actual charge delta.
+dispatch_result:
+        beq   $v0, $zero, dispatch_zero
+        lw    $t0, charge
+        sub   $a1, $t0, $s2
+        move  $a0, $s0
+        jal   record_event
+dispatch_zero:
+        move  $v0, $zero
+        j     dispatch_done
+
+dispatch_extras:
+        jal   toggle_extras
+        j     dispatch_zero
+
+dispatch_info:
+        lw    $t0, extras_on
+        beq   $t0, $zero, dispatch_invalid
+        jal   do_info
+        j     dispatch_zero
+
+dispatch_quit:
+        jal   report_print            # returns at once when extras are off
+        la    $a0, msg_quit
+        jal   print_str
+        li    $v0, 1
+
+dispatch_done:
+        lw    $s2, 8($sp)
+        lw    $s1, 12($sp)
+        lw    $s0, 16($sp)
+        lw    $ra, 20($sp)
+        addiu $sp, $sp, 24
+        jr    $ra
 
 # tick: one second has passed.
 #   In:  nothing
 #   Out: nothing
 tick:
-        # TODO: save $ra
-        # TODO: elapsed + 1
-        # TODO: online and reset_skip == 0 -> subtract_charge($a0 = PDR)
-        # TODO: reset_skip = 0
-        # TODO: print_telemetry (Jin reprints the prompt)
-        # TODO: extras_after_tick($a0 = drain this second)
-        jr   $ra
+        addiu $sp, $sp, -16
+        sw    $ra, 12($sp)
+        sw    $s0, 8($sp)
+        sw    $s1, 4($sp)
+
+        lw    $t0, elapsed
+        addiu $t0, $t0, 1
+        sw    $t0, elapsed
+
+        move  $s1, $zero            # units actually removed this second
+        lw    $t0, offline
+        bne   $t0, $zero, tick_after_drain
+        lw    $t0, reset_skip
+        bne   $t0, $zero, tick_after_drain
+
+        lw    $s0, charge
+        lw    $a0, PDR
+        jal   subtract_charge
+        lw    $t0, charge
+        subu  $s1, $s0, $t0
+
+tick_after_drain:
+        sw    $zero, reset_skip
+        jal   print_telemetry
+        move  $a0, $s1
+        jal   extras_after_tick
+
+        lw    $s1, 4($sp)
+        lw    $s0, 8($sp)
+        lw    $ra, 12($sp)
+        addiu $sp, $sp, 16
+        jr    $ra
 
 # record_event: extras hook after a successful command.
 #   In:  $a0 = command letter, $a1 = change in charge
 #   Out: nothing. Returns at once when extras_on is 0.
 #   Calls: Victoria's counters, Chen's flags_update
 record_event:
-        # TODO
-        jr   $ra
+        addiu $sp, $sp, -8
+        sw    $ra, 4($sp)
+        lw    $t0, extras_on
+        beq   $t0, $zero, record_event_out
+        jal   report_command
+        jal   flags_update
+record_event_out:
+        lw    $ra, 4($sp)
+        addiu $sp, $sp, 8
+        jr    $ra
 
 # extras_after_tick: extras hook at the end of every tick.
 #   In:  $a0 = drain this second
 #   Out: nothing. Returns at once when extras_on is 0.
 #   Calls: gauge_update, forecast_update, flags_update, report_update
 extras_after_tick:
-        # TODO
-        jr   $ra
+        addiu $sp, $sp, -16
+        sw    $ra, 12($sp)
+        sw    $a0, 8($sp)
+        lw    $t0, extras_on
+        beq   $t0, $zero, extras_after_tick_out
+        jal   gauge_update
+        lw    $a0, 8($sp)
+        jal   forecast_update
+        jal   flags_update
+        lw    $a0, 8($sp)
+        jal   report_update
+extras_after_tick_out:
+        lw    $ra, 12($sp)
+        addiu $sp, $sp, 16
+        jr    $ra

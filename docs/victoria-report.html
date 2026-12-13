@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Victoria · what I added</title>
+<style>
+  :root{
+    --ink:#241910; --paper:#f6efe4; --card:#fffaf3; --line:#e4d3bc;
+    --sand:#c9842a; --rust:#c24b2a; --pine:#1f6b56; --pine-d:#0f3d32;
+    --night:#1b2430; --term:#d7ffe4; --muted:#7a6a58;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font:17px/1.65 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:
+      radial-gradient(900px 420px at 100% -10%, #ffd7a8 0%, transparent 55%),
+      radial-gradient(700px 380px at -10% 20%, #d7efe6 0%, transparent 50%),
+      var(--paper);
+  }
+  a{color:var(--rust)}
+  header{
+    padding:28px 20px 22px;
+    background:linear-gradient(120deg,#3a2418,#1b2430 55%,#16382f);
+    color:#fff8ee;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .kicker{letter-spacing:.16em;font-size:12px;font-weight:700;color:#f0c27a;margin:0}
+  .lang{display:flex;background:#ffffff18;border:1px solid #ffffff33;border-radius:999px;padding:3px}
+  .lang button{
+    font:inherit;font-size:13px;font-weight:700;border:0;background:transparent;
+    color:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;
+  }
+  .lang button.on{background:#f0c27a;color:#241910}
+  h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:8px 0 10px;font-weight:780}
+  header p{max-width:680px;margin:0;color:#f3e6d4;font-size:18px}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .pill{border:1px solid #ffffff33;border-radius:999px;padding:6px 12px;font-size:13px;color:#fff}
+  main{max-width:980px;margin:0 auto;padding:22px 16px 70px}
+  section{margin:22px 0}
+  h2{font-size:26px;margin:0 0 8px}
+  h3{margin:0 0 6px;font-size:18px}
+  .lead{color:var(--muted);margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px 18px;box-shadow:0 10px 30px #3a241808;
+  }
+  .card.mine{border-top:6px solid var(--sand)}
+  .card.wire{border-top:6px solid var(--pine)}
+  .who{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sand)}
+  .card.wire .who{color:var(--pine)}
+  ul{margin:8px 0 0;padding-left:18px}
+  li{margin:4px 0}
+  code,kbd{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:.92em}
+  code{background:#f3e7d4;border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+  header code{background:#ffffff22;color:#fff}
+  li,p,h1,h2,h3{overflow-wrap:anywhere}
+  kbd{background:var(--night);color:#fff;border-radius:6px;padding:1px 6px}
+  .bars{display:flex;gap:8px;align-items:end;height:92px;margin-top:8px}
+  .bar{flex:1;background:linear-gradient(#f6c56b,#c24b2a);border-radius:8px 8px 3px 3px;position:relative}
+  .bar span{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:12px;color:var(--muted)}
+  .wait{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .wait article{background:#fff;border-radius:14px;padding:12px 14px;border:1px dashed #d9c4a8}
+  .wait strong{display:block}
+  .wait span{color:var(--muted);font-size:14px}
+  .rule{display:grid;grid-template-columns:160px 1fr;gap:8px 12px;margin-top:8px}
+  .rule b{color:var(--pine-d)}
+  .steps{display:flex;flex-direction:column;gap:12px}
+  .step{
+    display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;
+  }
+  .n{
+    width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+    background:var(--night);color:#f6c56b;font-weight:800;font-size:20px;
+  }
+  .where{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .where div{border-radius:12px;padding:10px 12px}
+  .io{background:#fff4e4;border:1px solid #efd3a4}
+  .mmio{background:#e7f6f1;border:1px solid #b7e0d2}
+  .tag{font-size:12px;font-weight:800;letter-spacing:.06em}
+  pre{
+    margin:8px 0 0;background:var(--night);color:var(--term);
+    padding:14px 16px;border-radius:12px;overflow:auto;white-space:pre-wrap;
+    font:13.5px/1.55 Consolas,"Cascadia Mono",ui-monospace,monospace;
+  }
+  .bad{color:#ffb4a8}.good{color:#b6f3c8}.dim{color:#8ea0b5}
+  .checks{display:flex;flex-direction:column;gap:8px}
+  .checks label{
+    display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;cursor:pointer;
+  }
+  .checks input{width:18px;height:18px;margin-top:3px;accent-color:var(--pine);flex:none}
+  .note{background:#fff6ea;border-left:5px solid var(--sand);border-radius:10px;padding:10px 14px;margin:10px 0}
+  footer{color:var(--muted);font-size:13px;margin-top:18px}
+  @media(max-width:760px){
+    .grid,.wait,.where,.rule{grid-template-columns:1fr}
+    .rule b{margin-top:6px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <p class="kicker" data-i18n="kicker">COMP0068 · VICTORIA · NOTES</p>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" id="btn-en" class="on">EN</button>
+        <button type="button" id="btn-zh">中文</button>
+      </div>
+    </div>
+    <h1 data-i18n="h1">The switch is in.<br>Quit prints the mission report.</h1>
+    <p data-i18n="intro">On the plan, this is the <code>X</code> switch and the mission report printed on quit. Both are written and wired into the main loop, and both show up in MARS.</p>
+    <div class="pills">
+      <span class="pill">src/extras.asm</span>
+      <span class="pill">src/report.asm</span>
+      <span class="pill" data-i18n="pillMain">calls in src/main.asm</span>
+    </div>
+  </div>
+</header>
+<main>
+  <section>
+    <h2 data-i18n="doneTitle">What I added</h2>
+    <p class="lead" data-i18n="doneLead">The left card is mine on the plan. The right card is the dispatch and the one-second tick in <code>main.asm</code>, filled in so those procedures actually run. The plan gives that file to Herbie, so say so on the IPAC form.</p>
+    <div class="grid">
+      <article class="card mine">
+        <div class="who" data-i18n="whoMine">Mine on the plan</div>
+        <h3 data-i18n="switchTitle">X switch · src/extras.asm</h3>
+        <ul>
+          <li data-i18n="sw1"><code>toggle_extras</code> flips <code>extras_on</code> between 0 and 1.</li>
+          <li data-i18n="sw2">On prints <code>Extras enabled.</code> Off prints <code>Extras disabled.</code> Both sentences already live in <code>data.asm</code>.</li>
+          <li data-i18n="sw3">The moment extras turn on, the current charge is stored as the first lowest and highest sample.</li>
+          <li data-i18n="sw4">Extras start off. With no <kbd>X</kbd>, the mission report stays off the screen, so the sample text can stay exact.</li>
+        </ul>
+        <h3 style="margin-top:16px" data-i18n="repTitle">Mission report · src/report.asm</h3>
+        <ul>
+          <li data-i18n="rp1"><code>report_command</code> counts each successful C, S, D, T and R. C, S and D add the charge that was actually stored. T adds the charge that was actually removed. R is counted and does not change the energy totals.</li>
+          <li data-i18n="rp2"><code>report_update</code> reads the charge every second and updates the low and high. Units actually removed that second count as spent. Offline seconds are counted on their own.</li>
+          <li data-i18n="rp3"><code>report_print</code> runs on <kbd>Q</kbd>, before the closing line, and then calls Luis's forecast.</li>
+          <li data-i18n="rp4">While extras are off, nothing is added. Turning them on again does not clear the counts.</li>
+        </ul>
+      </article>
+      <article class="card wire">
+        <div class="who" data-i18n="whoWire">Wired so it can be tested</div>
+        <h3>src/main.asm</h3>
+        <ul>
+          <li data-i18n="mn1"><code>dispatch</code> recognises C S D T R Q X I. While offline, only R and Q go through. A successful command passes the real charge change to <code>record_event</code>.</li>
+          <li data-i18n="mn2"><code>tick</code> adds one second, drains when the rover is online and this second is not a reset, prints telemetry, then calls <code>extras_after_tick</code>.</li>
+          <li data-i18n="mn3"><code>record_event</code> updates the counters only while extras are on, then calls Chen's <code>flags_update</code> (still empty).</li>
+          <li data-i18n="mn4"><code>extras_after_tick</code> calls the gauge, the forecast, the status word, then <code>report_update</code>. It returns at once while extras are off.</li>
+          <li data-i18n="mn5">On <kbd>Q</kbd>, <code>report_print</code> runs, then <code>Telemetry link closed...</code></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="waitTitle">Still untouched, so the sample will not match yet</h2>
+    <div class="wait">
+      <article><strong>Chen · drain.asm</strong><span data-i18n="w1">Drain, T and R are still empty. The charge does not fall on its own, and T and R do not change it or print a confirmation.</span></article>
+      <article><strong data-i18n="w2t">Ellie / Chen extras</strong><span data-i18n="w2">The gauge, the status word and <kbd>I</kbd> are still empty. Turning extras on does not draw a picture, and I prints nothing.</span></article>
+      <article><strong>disclaimer.txt</strong><span data-i18n="w3">Still Luis's draft. The group finishes it, and each person submits an IPAC form, once the features are in.</span></article>
+    </div>
+    <p class="note" data-i18n="waitNote">The checks below are for the switch and the report. They are not the brief's full sample with PDR 2, MBC 20 and IBC 8. That sample matches only after the drain really removes charge.</p>
+  </section>
+
+  <section>
+    <h2 data-i18n="handTitle">What gets handed in</h2>
+    <div class="card">
+      <p data-i18n="hand1">The mission report the marker sees is the text <code>report.asm</code> prints in the MARS console. That text is already English. This HTML page is only these notes.</p>
+      <p data-i18n="hand2">The brief asks the group for one <code>.asm</code> file and <code>disclaimer.txt</code>, and each person for an IPAC form on Moodle. It does not ask for a PDF. Herbie merges the <code>src/</code> files into that single <code>.asm</code> when the sample passes.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="ruleTitle">How the report counts</h2>
+    <div class="card">
+      <div class="rule">
+        <b data-i18n="r1l">Command counts</b><span data-i18n="r1">Successful C, S, D, T and R only. A cap, a bad line, and a command rejected while offline are left out.</span>
+        <b>Energy gained</b><span data-i18n="r2">Charge actually stored by a successful C, S or D. S and D store 2×n.</span>
+        <b>Energy spent</b><span data-i18n="r3">Charge actually removed by a successful T, plus the units really removed each second. Drain is still empty, so this is 0.</span>
+        <b data-i18n="r4l">Lowest / highest</b><span data-i18n="r4">Sampling starts when X is pressed, then again after every successful command and every second.</span>
+        <b>Seconds offline</b><span data-i18n="r5">Seconds with extras on while the rover is offline. The rover cannot go offline yet.</span>
+        <b data-i18n="r6l">Forecast line</b><span data-i18n="r6">Luis's <code>forecast_print</code>, unchanged. With no real consumption it says unavailable.</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="test">
+    <h2 data-i18n="testTitle">How to test in MARS</h2>
+    <p class="lead" data-i18n="testLead">Type the configuration in the Run I/O pane at the bottom of MARS. Type commands in the Keyboard and Display MMIO Simulator. The wrong window looks like a program that ignores you.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <div>
+          <h3 data-i18n="s1t">MARS settings</h3>
+          <p data-i18n="s1a">Open <code>src/main.asm</code>. In Settings, turn on Assemble all files in directory, Initialize Program Counter to global main, and Permit extended instructions. Turn off Delayed branching and Popup dialog for input. Leave Memory Configuration on Default.</p>
+          <p data-i18n="s1b">Run › Assemble. It should assemble with no errors. Then Tools › Keyboard and Display MMIO Simulator › Connect to MIPS. Then Run › Go.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <div>
+          <h3 data-i18n="s2t">Two windows</h3>
+          <div class="where">
+            <div class="io"><div class="tag" data-i18n="ioTag">RUN I/O · configuration only</div><span data-i18n="ioBody">Press Enter three times for PDR 1, MBC 15, IBC 5. You should see <code>Configuration accepted. PDR = 1, MBC = 15, IBC = 5</code> and <code>Rover online. Beginning telemetry.</code></span></div>
+            <div class="mmio"><div class="tag" data-i18n="mmTag">MMIO KEYBOARD · commands only</div><span data-i18n="mmBody">Upper case. Press Enter after each command. About once a second a line <code>[t=00:xx] Charge: ...</code> appears. The charge does not fall by itself yet, so it stays at the value your commands left.</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <div>
+          <h3 data-i18n="s3t">First: no X, so no report</h3>
+          <p data-i18n="s3a">In the MMIO window type <kbd>Q</kbd> and Enter. The last line is the closing sentence. There is no <code>MISSION REPORT</code> and no <code>Extras enabled.</code></p>
+          <pre><span class="dim">Command (C n | S n | D n | T n | R | Q): </span>Q
+<span class="good">Telemetry link closed. Mission session ended.</span></pre>
+          <p data-i18n="s3b">This keeps the exact-output mark. Assemble and Go again before the next test.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">4</div>
+        <div>
+          <h3 data-i18n="s4t">Run again, in this order</h3>
+          <p data-i18n="s4a">Three Enters for the configuration, then in the MMIO window:</p>
+          <pre>X
+C 4
+S 2
+D 1
+C 1
+Q</pre>
+          <p data-i18n="s4b">These lines should appear. Telemetry lines will sit between them. Match the confirmations and the final report.</p>
+          <pre><span class="good">Extras enabled.</span>
+<span class="good">Recharge accepted: +4 units.</span>
+<span class="good">Solar array aligned: +4 units.</span>
+<span class="good">Docked at charging station: +2 units.</span>
+<span class="bad">Error, maximum battery capacity reached! Capped to the Max.</span></pre>
+          <p data-i18n="s4c">The charge goes 5, then 9, then 13, then 15. Landing on 15 is a success and prints no error. The next recharge of 1 hits the cap, so it is not counted and it is not added to Energy gained.</p>
+          <div class="bars" aria-hidden="true">
+            <div class="bar" style="height:31%"><span>5</span></div>
+            <div class="bar" style="height:56%"><span>9</span></div>
+            <div class="bar" style="height:81%"><span>13</span></div>
+            <div class="bar" style="height:100%"><span>15</span></div>
+          </div>
+          <p data-i18n="s4d">After Q the report should be:</p>
+          <pre><span class="good">=== MISSION REPORT ===</span>
+Commands: C 1  S 1  D 1  T 0  R 0
+Energy gained: 10 units
+Energy spent: 0 units
+Lowest charge: 5
+Highest charge: 15
+Seconds offline: 0
+Estimated time to empty: unavailable.
+<span class="good">Telemetry link closed. Mission session ended.</span></pre>
+          <p data-i18n="s4e">10 = 4 + 4 + 2. Energy spent is 0 because drain does not remove charge yet, and this run has no successful T. The forecast says unavailable because there is no real consumption yet.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">5</div>
+        <div>
+          <h3 data-i18n="s5t">Check that the switch turns off</h3>
+          <p data-i18n="s5a">Run again. After three Enters, type <kbd>X</kbd> and see <code>Extras enabled.</code>, type <kbd>X</kbd> again and see <code>Extras disabled.</code>, then <kbd>Q</kbd>. The mission report should stay hidden.</p>
+          <p data-i18n="s5b">Also type a lowercase or junk line, such as <kbd>c 2</kbd> or <kbd>hello</kbd>. Two lines should appear:</p>
+          <pre><span class="bad">Invalid command. Use C n | S n | D n | T n | R | Q.</span>
+<span class="bad">n should be positive</span></pre>
+          <p class="note" data-i18n="s5n">Leave T and R out of this check. Those procedures are still empty: they pretend to succeed, the charge does not change, and the screen shows neither Traverse executed nor Systems reset. If extras are on, the T or R count still goes up by 1.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="checkTitle">Tick as you go</h2>
+    <div class="checks" id="checks">
+      <label><input type="checkbox"><span data-i18n="c1">Assemble succeeds and the program reaches the configuration questions</span></label>
+      <label><input type="checkbox"><span data-i18n="c2">Three Enters show PDR = 1, MBC = 15, IBC = 5</span></label>
+      <label><input type="checkbox"><span data-i18n="c3">Q with no X prints only the closing line, and no MISSION REPORT</span></label>
+      <label><input type="checkbox"><span data-i18n="c4">X prints Extras enabled. The next X prints Extras disabled.</span></label>
+      <label><input type="checkbox"><span data-i18n="c5">C 4, S 2 and D 1 each print a confirmation, and the charge reaches 15</span></label>
+      <label><input type="checkbox"><span data-i18n="c6">The following C 1 prints Capped to the Max, with no fourth confirmation</span></label>
+      <label><input type="checkbox"><span data-i18n="c7">The report shows C 1, S 1, D 1, T 0, R 0, Energy gained 10, high 15, low 5</span></label>
+      <label><input type="checkbox"><span data-i18n="c8">A bad line prints both invalid lines, and the charge stays put</span></label>
+    </div>
+  </section>
+  <footer data-i18n="foot">Open <code>docs/victoria-report.html</code> in a browser. The ticks stay on this computer after a refresh. EN / 中文 in the header switches the language.</footer>
+</main>
+<script>
+const copy = {
+  en: {
+    title: "Victoria · what I added",
+    kicker: "COMP0068 · VICTORIA · NOTES",
+    h1: "The switch is in.<br>Quit prints the mission report.",
+    intro: "On the plan, this is the <code>X</code> switch and the mission report printed on quit. Both are written and wired into the main loop, and both show up in MARS.",
+    pillMain: "calls in src/main.asm",
+    doneTitle: "What I added",
+    doneLead: "The left card is mine on the plan. The right card is the dispatch and the one-second tick in <code>main.asm</code>, filled in so those procedures actually run. The plan gives that file to Herbie, so say so on the IPAC form.",
+    whoMine: "Mine on the plan",
+    switchTitle: "X switch · src/extras.asm",
+    sw1: "<code>toggle_extras</code> flips <code>extras_on</code> between 0 and 1.",
+    sw2: "On prints <code>Extras enabled.</code> Off prints <code>Extras disabled.</code> Both sentences already live in <code>data.asm</code>.",
+    sw3: "The moment extras turn on, the current charge is stored as the first lowest and highest sample.",
+    sw4: "Extras start off. With no <kbd>X</kbd>, the mission report stays off the screen, so the sample text can stay exact.",
+    repTitle: "Mission report · src/report.asm",
+    rp1: "<code>report_command</code> counts each successful C, S, D, T and R. C, S and D add the charge that was actually stored. T adds the charge that was actually removed. R is counted and does not change the energy totals.",
+    rp2: "<code>report_update</code> reads the charge every second and updates the low and high. Units actually removed that second count as spent. Offline seconds are counted on their own.",
+    rp3: "<code>report_print</code> runs on <kbd>Q</kbd>, before the closing line, and then calls Luis's forecast.",
+    rp4: "While extras are off, nothing is added. Turning them on again does not clear the counts.",
+    whoWire: "Wired so it can be tested",
+    mn1: "<code>dispatch</code> recognises C S D T R Q X I. While offline, only R and Q go through. A successful command passes the real charge change to <code>record_event</code>.",
+    mn2: "<code>tick</code> adds one second, drains when the rover is online and this second is not a reset, prints telemetry, then calls <code>extras_after_tick</code>.",
+    mn3: "<code>record_event</code> updates the counters only while extras are on, then calls Chen's <code>flags_update</code> (still empty).",
+    mn4: "<code>extras_after_tick</code> calls the gauge, the forecast, the status word, then <code>report_update</code>. It returns at once while extras are off.",
+    mn5: "On <kbd>Q</kbd>, <code>report_print</code> runs, then <code>Telemetry link closed...</code>",
+    waitTitle: "Still untouched, so the sample will not match yet",
+    w1: "Drain, T and R are still empty. The charge does not fall on its own, and T and R do not change it or print a confirmation.",
+    w2t: "Ellie / Chen extras",
+    w2: "The gauge, the status word and <kbd>I</kbd> are still empty. Turning extras on does not draw a picture, and I prints nothing.",
+    w3: "Still Luis's draft. The group finishes it, and each person submits an IPAC form, once the features are in.",
+    waitNote: "The checks below are for the switch and the report. They are not the brief's full sample with PDR 2, MBC 20 and IBC 8. That sample matches only after the drain really removes charge.",
+    handTitle: "What gets handed in",
+    hand1: "The mission report the marker sees is the text <code>report.asm</code> prints in the MARS console. That text is already English. This HTML page is only these notes.",
+    hand2: "The brief asks the group for one <code>.asm</code> file and <code>disclaimer.txt</code>, and each person for an IPAC form on Moodle. It does not ask for a PDF. Herbie merges the <code>src/</code> files into that single <code>.asm</code> when the sample passes.",
+    ruleTitle: "How the report counts",
+    r1l: "Command counts",
+    r1: "Successful C, S, D, T and R only. A cap, a bad line, and a command rejected while offline are left out.",
+    r2: "Charge actually stored by a successful C, S or D. S and D store 2×n.",
+    r3: "Charge actually removed by a successful T, plus the units really removed each second. Drain is still empty, so this is 0.",
+    r4l: "Lowest / highest",
+    r4: "Sampling starts when X is pressed, then again after every successful command and every second.",
+    r5: "Seconds with extras on while the rover is offline. The rover cannot go offline yet.",
+    r6l: "Forecast line",
+    r6: "Luis's <code>forecast_print</code>, unchanged. With no real consumption it says unavailable.",
+    testTitle: "How to test in MARS",
+    testLead: "Type the configuration in the Run I/O pane at the bottom of MARS. Type commands in the Keyboard and Display MMIO Simulator. The wrong window looks like a program that ignores you.",
+    s1t: "MARS settings",
+    s1a: "Open <code>src/main.asm</code>. In Settings, turn on Assemble all files in directory, Initialize Program Counter to global main, and Permit extended instructions. Turn off Delayed branching and Popup dialog for input. Leave Memory Configuration on Default.",
+    s1b: "Run › Assemble. It should assemble with no errors. Then Tools › Keyboard and Display MMIO Simulator › Connect to MIPS. Then Run › Go.",
+    s2t: "Two windows",
+    ioTag: "RUN I/O · configuration only",
+    ioBody: "Press Enter three times for PDR 1, MBC 15, IBC 5. You should see <code>Configuration accepted. PDR = 1, MBC = 15, IBC = 5</code> and <code>Rover online. Beginning telemetry.</code>",
+    mmTag: "MMIO KEYBOARD · commands only",
+    mmBody: "Upper case. Press Enter after each command. About once a second a line <code>[t=00:xx] Charge: ...</code> appears. The charge does not fall by itself yet, so it stays at the value your commands left.",
+    s3t: "First: no X, so no report",
+    s3a: "In the MMIO window type <kbd>Q</kbd> and Enter. The last line is the closing sentence. There is no <code>MISSION REPORT</code> and no <code>Extras enabled.</code>",
+    s3b: "This keeps the exact-output mark. Assemble and Go again before the next test.",
+    s4t: "Run again, in this order",
+    s4a: "Three Enters for the configuration, then in the MMIO window:",
+    s4b: "These lines should appear. Telemetry lines will sit between them. Match the confirmations and the final report.",
+    s4c: "The charge goes 5, then 9, then 13, then 15. Landing on 15 is a success and prints no error. The next recharge of 1 hits the cap, so it is not counted and it is not added to Energy gained.",
+    s4d: "After Q the report should be:",
+    s4e: "10 = 4 + 4 + 2. Energy spent is 0 because drain does not remove charge yet, and this run has no successful T. The forecast says unavailable because there is no real consumption yet.",
+    s5t: "Check that the switch turns off",
+    s5a: "Run again. After three Enters, type <kbd>X</kbd> and see <code>Extras enabled.</code>, type <kbd>X</kbd> again and see <code>Extras disabled.</code>, then <kbd>Q</kbd>. The mission report should stay hidden.",
+    s5b: "Also type a lowercase or junk line, such as <kbd>c 2</kbd> or <kbd>hello</kbd>. Two lines should appear:",
+    s5n: "Leave T and R out of this check. Those procedures are still empty: they pretend to succeed, the charge does not change, and the screen shows neither Traverse executed nor Systems reset. If extras are on, the T or R count still goes up by 1.",
+    checkTitle: "Tick as you go",
+    c1: "Assemble succeeds and the program reaches the configuration questions",
+    c2: "Three Enters show PDR = 1, MBC = 15, IBC = 5",
+    c3: "Q with no X prints only the closing line, and no MISSION REPORT",
+    c4: "X prints Extras enabled. The next X prints Extras disabled.",
+    c5: "C 4, S 2 and D 1 each print a confirmation, and the charge reaches 15",
+    c6: "The following C 1 prints Capped to the Max, with no fourth confirmation",
+    c7: "The report shows C 1, S 1, D 1, T 0, R 0, Energy gained 10, high 15, low 5",
+    c8: "A bad line prints both invalid lines, and the charge stays put",
+    foot: "Open <code>docs/victoria-report.html</code> in a browser. The ticks stay on this computer after a refresh. EN / 中文 in the header switches the language."
+  },
+  zh: {
+    title: "Victoria · 这次补上的代码",
+    kicker: "COMP0068 · VICTORIA · 完成记录",
+    h1: "开关接上了。<br>退出时会交出任务报告。",
+    intro: "按原计划，这是 <code>X</code> 开关，以及退出时打印的任务报告。两块都写好了，也接到了主循环上，在 MARS 里能看到。",
+    pillMain: "src/main.asm 里的调用",
+    doneTitle: "我补上的部分",
+    doneLead: "左边是计划里你的部分。右边是 <code>main.asm</code> 里的调度和每秒心跳，补上之后这些过程才会真正运行。计划里那个文件归 Herbie，IPAC 里要照实分开写。",
+    whoMine: "计划里是你的",
+    switchTitle: "X 开关 · src/extras.asm",
+    sw1: "<code>toggle_extras</code> 让 <code>extras_on</code> 在 0 和 1 之间翻转。",
+    sw2: "打开时打印 <code>Extras enabled.</code>，关掉时打印 <code>Extras disabled.</code>。这两句已经在 <code>data.asm</code> 里。",
+    sw3: "刚打开的那一刻，把当前电量记成最低电量和最高电量的起点。",
+    sw4: "程序一开始 extras 是关的。不按 <kbd>X</kbd>，屏幕上不会出现任务报告，样例原文可以保持不变。",
+    repTitle: "任务报告 · src/report.asm",
+    rp1: "<code>report_command</code> 给成功的 C、S、D、T、R 各记一次。C、S、D 把实际充进的电量算进获得，T 把实际耗掉的电量算进消耗。R 只计数，不改能量。",
+    rp2: "<code>report_update</code> 每一秒看一次电量，更新最低和最高。这一秒真正扣掉的电量计入消耗。离线的秒数单独累加。",
+    rp3: "<code>report_print</code> 在按 <kbd>Q</kbd> 时、结束语之前打印，然后调用 Luis 的预测。",
+    rp4: "extras 关掉期间不再累加。再打开也不会把已经记下的次数清零。",
+    whoWire: "为了能测，接到主程序",
+    mn1: "<code>dispatch</code> 认出 C S D T R Q X I。离线时只放行 R 和 Q。成功的命令把电量的实际变化交给 <code>record_event</code>。",
+    mn2: "<code>tick</code> 每秒加 1。在线并且这一秒不是重置时才掉电，然后打印遥测，再调用 <code>extras_after_tick</code>。",
+    mn3: "<code>record_event</code> 只在 extras 开着时记次数，然后调用 Chen 的 <code>flags_update</code>（那个过程还是空的）。",
+    mn4: "<code>extras_after_tick</code> 依次调用仪表、预测、状态，然后是 <code>report_update</code>。extras 关着就立刻返回。",
+    mn5: "按 <kbd>Q</kbd> 时先 <code>report_print</code>，再打印 <code>Telemetry link closed...</code>",
+    waitTitle: "这次还没动，所以样例还不会完全一致",
+    w1: "掉电、T、R 仍是空过程。电量不会自己往下掉，T 和 R 也不会改电量，也不会打印确认句。",
+    w2t: "Ellie / Chen 的附加功能",
+    w2: "电量条、状态字和 <kbd>I</kbd> 仍是空的。打开 extras 后不会出现图，按 I 也没有状态。",
+    w3: "仍是 Luis 的草稿。功能都接上之后，小组再定稿，每人另交 IPAC。",
+    waitNote: "下面的验收看的是开关和报告，不是简报里 PDR 2、MBC 20、IBC 8 那一整段。那一段要等掉电真的会扣电，电量才对得上。",
+    handTitle: "最后交什么",
+    hand1: "评分看到的任务报告，是 <code>report.asm</code> 在 MARS 控制台里打印的那段英文。这个 HTML 只是你自己的说明。",
+    hand2: "简报要求小组交一个 <code>.asm</code> 文件和 <code>disclaimer.txt</code>，每人在 Moodle 交一份 IPAC。没有要求 PDF。样例通过之后，由 Herbie 把 <code>src/</code> 合成那一个 <code>.asm</code>。",
+    ruleTitle: "报告怎么记账",
+    r1l: "命令次数",
+    r1: "只有成功的 C、S、D、T、R。顶到上限、输错、离线时被拒绝的，都不算。",
+    r2: "成功的 C、S、D 实际充进的电量。S 和 D 记的是 2×n。",
+    r3: "成功的 T 实际扣掉的电量，加上每一秒真正掉下去的电量。掉电还是空的，所以这一项是 0。",
+    r4l: "最低 / 最高",
+    r4: "从按下 X 的那一刻开始取样，之后每次成功命令和每一秒都会再看一眼。",
+    r5: "extras 开着、并且 rover 处于离线的秒数。现在还到不了离线。",
+    r6l: "预测那一行",
+    r6: "原样调用 Luis 的 <code>forecast_print</code>。还没有真实消耗时，它会写 unavailable。",
+    testTitle: "怎样在 MARS 里测",
+    testLead: "配置打在 MARS 底下的 Run I/O。命令打在 Keyboard and Display MMIO Simulator 里。打错窗口，程序会像没反应。",
+    s1t: "MARS 设置",
+    s1a: "打开 <code>src/main.asm</code>。Settings 里打开 Assemble all files in directory、Initialize Program Counter to global main、Permit extended instructions。关掉 Delayed branching 和 Popup dialog for input。Memory Configuration 保持 Default。",
+    s1b: "Run › Assemble，应当没有报错。然后 Tools › Keyboard and Display MMIO Simulator › Connect to MIPS。再 Run › Go。",
+    s2t: "两个窗口",
+    ioTag: "RUN I/O · 只打配置",
+    ioBody: "连按三次回车，得到 PDR 1、MBC 15、IBC 5。应出现 <code>Configuration accepted. PDR = 1, MBC = 15, IBC = 5</code> 和 <code>Rover online. Beginning telemetry.</code>",
+    mmTag: "MMIO 键盘 · 只打命令",
+    mmBody: "大写。每条命令打完按回车。大约每秒一行 <code>[t=00:xx] Charge: ...</code>。电量还不会自己下降，会停在命令改完之后的数上。",
+    s3t: "先证明：不按 X，就没有报告",
+    s3a: "在 MMIO 里打 <kbd>Q</kbd> 再回车。最后是结束语，中间没有 <code>MISSION REPORT</code>，也没有 <code>Extras enabled.</code>",
+    s3b: "这一条守住“输出和样例一致”那 1 分。测完重新 Assemble、Go，再做下一步。",
+    s4t: "再跑一遍，按这个顺序",
+    s4a: "配置仍是三次回车。然后在 MMIO 里依次输入：",
+    s4b: "应当先看到这些句子。遥测行会插在中间。对着确认句和最后的报告看。",
+    s4c: "电量是 5，然后 9，然后 13，然后 15。正好落到 15 是成功，没有报错。再充 1 才顶到上限，这一次不计入次数，也不计入 Energy gained。",
+    s4d: "按 Q 之后，报告应当是：",
+    s4e: "10 = 4 + 4 + 2。Energy spent 是 0，因为掉电还没扣电，这次也没有成功的 T。预测写 unavailable，因为还没有真实消耗。",
+    s5t: "再确认开关能关掉",
+    s5a: "重新运行。三次回车之后打 <kbd>X</kbd>，看到 <code>Extras enabled.</code>，再打一次 <kbd>X</kbd>，看到 <code>Extras disabled.</code>，然后 <kbd>Q</kbd>。结束时不应当再打印任务报告。",
+    s5b: "另外打一条小写或乱输入，例如 <kbd>c 2</kbd> 或 <kbd>hello</kbd>，应出现两行：",
+    s5n: "先不要用 T 和 R 来判断报告。那两个过程还是空的：它们会假装成功，电量不变，屏幕上没有 Traverse executed，也没有 Systems reset。如果 extras 开着，报告里的 T 或 R 次数仍会加 1。",
+    checkTitle: "边测边勾",
+    c1: "Assemble 没有报错，程序能跑到配置问题",
+    c2: "三次回车后看到 PDR = 1, MBC = 15, IBC = 5",
+    c3: "不按 X 直接 Q，只有结束语，没有 MISSION REPORT",
+    c4: "X 打印 Extras enabled. 再按一次打印 Extras disabled.",
+    c5: "C 4、S 2、D 1 的三句确认都出现，电量走到 15",
+    c6: "接着 C 1 出现 Capped to the Max，没有第四句确认",
+    c7: "报告是 C 1、S 1、D 1、T 0、R 0，Energy gained 10，最高 15，最低 5",
+    c8: "乱输入出现两行无效提示，电量不变",
+    foot: "用浏览器打开 <code>docs/victoria-report.html</code>。勾选存在这台电脑上，刷新还在。页眉的 EN / 中文用来切换语言。"
+  }
+};
+
+const langKey = "victoria-rpc-lang";
+const checkKey = "victoria-rpc-checks";
+
+function apply(lang) {
+  const pack = copy[lang] || copy.en;
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = pack.title;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const html = pack[el.dataset.i18n];
+    if (html != null) el.innerHTML = html;
+  });
+  document.getElementById("btn-en").classList.toggle("on", lang !== "zh");
+  document.getElementById("btn-zh").classList.toggle("on", lang === "zh");
+  localStorage.setItem(langKey, lang === "zh" ? "zh" : "en");
+}
+
+document.getElementById("btn-en").addEventListener("click", () => apply("en"));
+document.getElementById("btn-zh").addEventListener("click", () => apply("zh"));
+apply(localStorage.getItem(langKey) === "zh" ? "zh" : "en");
+
+const boxes = [...document.querySelectorAll("#checks input")];
+const saved = JSON.parse(localStorage.getItem(checkKey) || "[]");
+boxes.forEach((box, i) => {
+  box.checked = !!saved[i];
+  box.addEventListener("change", () => {
+    localStorage.setItem(checkKey, JSON.stringify(boxes.map(b => b.checked)));
+  });
+});
+</script>
+</body>
+</html>

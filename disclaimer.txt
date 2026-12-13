@@ -36,6 +36,7 @@ pull request #32.
   unless the rover is offline or this is the reset second. If the
   charge reaches 0, the rover goes offline. T n also drops the
   battery through the same procedure, by 3n (do_traverse).
+Merge the asm files into one merged.asm
 
 Herbie Hocking
 From 20 Nov 2026. Set up the repository, the plan, the architecture,

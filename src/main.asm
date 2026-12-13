@@ -151,6 +151,7 @@ tick_after_drain:
         jal   print_telemetry
         move  $a0, $s1
         jal   extras_after_tick
+        sw    $zero, extra_drain     # forecast has already added this second's traverse
 
         lw    $s1, 4($sp)
         lw    $s0, 8($sp)
@@ -163,15 +164,18 @@ tick_after_drain:
 #   Out: nothing. Returns at once when extras_on is 0.
 #   Calls: Victoria's counters, Chen's flags_update
 record_event:
-        addiu $sp, $sp, -8
-        sw    $ra, 4($sp)
+        addiu $sp, $sp, -16
+        sw    $ra, 12($sp)
+        sw    $a0, 8($sp)
         lw    $t0, extras_on
         beq   $t0, $zero, record_event_out
         jal   report_command
+        lw    $a0, 8($sp)
+        sw    $a0, last_letter       # S or D stays set across later ticks
         jal   flags_update
 record_event_out:
-        lw    $ra, 4($sp)
-        addiu $sp, $sp, 8
+        lw    $ra, 12($sp)
+        addiu $sp, $sp, 16
         jr    $ra
 
 # extras_after_tick: extras hook at the end of every tick.

@@ -11,6 +11,72 @@ directly multiplying the charge by 16. This avoids a potential
 overflow when the battery charge is too large to be multiplied 
 by 16 in a 32-bit register.
 
+Victoria (Junrong Wang): AI was used in an assistant role for
+grammar checking and testing, teaching how to use MIPS and merge the asms. It was also used to draft and check
+the MIPS for the X switch, the mission report, the battery dropping
+part, procedures that were still empty, merged.asm.
+
+################
+# PROGRESS #
+################
+
+Taken from the GitHub history of herbiehocking/mips32-rover.
+main is at a9b6013 (13 Dec 2026), which merges pull request #32.
+
+Victoria (Junrong Wang)
+Commit 60c050f, 13 Dec 2026, "VictoriaJunrongWang's part", merged by
+pull request #32.
+- src/extras.asm: the X switch.
+- src/report.asm: the mission report printed on Q.
+- src/main.asm: dispatch, the one-second tick, and the extras hooks,
+  so those procedures run.
+- Battery dropping, written after that commit and not yet pushed.
+  src/drain.asm subtract_charge is the only procedure that lowers
+  the charge. src/main.asm tick calls it once a second with PDR,
+  unless the rover is offline or this is the reset second. If the
+  charge reaches 0, the rover goes offline. T n also drops the
+  battery through the same procedure, by 3n (do_traverse).
+
+Herbie Hocking
+From 20 Nov 2026. Set up the repository, the plan, the architecture,
+the coding guide, the shared data and messages, and the procedure
+stubs (commit 0b7fcee, 1 Dec 2026). Also added the docs site and the
+pull-request template.
+
+Ellie Hwang (elliehhj)
+- a6e483d, 4 Dec 2026: print_str and print_int in src/config.asm.
+- d92761b, 8 Dec 2026: parse_positive in src/config.asm.
+- 45836bf, 12 Dec 2026: startup configuration in src/config.asm
+  (PDR, MBC, IBC), merged in pull request #31.
+
+Jin (Mr Jing Hua Liang)
+All in src/loop.asm.
+- b563877, 7 Dec 2026: blocking event loop.
+- e6109d9, 7 Dec 2026: MMIO keyboard polling and the syscall 30 clock.
+- a47a2bb, 7 Dec 2026: print_telemetry, and the prompt printed again
+  after each telemetry line.
+
+Luis (Luis LC / Luis Lamiable)
+Commit 59a167f, 7 Dec 2026, merged in pull request #28.
+- src/parse.asm: command parser.
+- src/charge.asm: recharge, solar align, and dock.
+- src/forecast.asm: power forecast.
+- src/backlog/luis.asm: earlier test copy. It is not part of merged.asm.
+- disclaimer.txt: his own AI note and the forecast description.
+Also e97276b, 20 Nov 2026: task allocation in the README.
+
+Chen (git author cyc-p)
+Commit 9c6bce6, 8 Dec 2026, "#14 #15 done", on branch chen-branch only.
+It is not merged into main. The commit fills subtract_charge,
+do_traverse, and do_reset in src/drain.asm.
+Commit 2222016, 20 Nov 2026, added a screenshot and did not change
+the program.
+
+On main, src/drain.asm, src/gauge.asm, and src/status.asm are still
+the stubs from Herbie's skeleton. Victoria's battery dropping, the
+gauge, the status register, and merged.asm are on this computer and
+are not in the GitHub history yet.
+
 ##################
 # EXTRA FEATURES #
 ##################

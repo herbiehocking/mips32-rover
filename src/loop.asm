@@ -15,7 +15,7 @@ event_loop_next:  .word 0       # syscall 30 time (low word, ms) when the next t
 event_loop_bol:   .word 1       # 1 when the console cursor is at the start of a line
 
         .text
-        .globl event_loop, print_telemetry
+        .globl event_loop, print_telemetry, event_loop_bol
 
 # event_loop: run until Q.
 #   In:  nothing

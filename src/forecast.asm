@@ -1,9 +1,7 @@
-# TODO before integration:
-# Include T n consumption in the power forecast.
-# Update forecast once per second using total consumption
-# 	(PDR + 3n if T n is used). Don't count the same drain twice.
-# Decide if reset should also reset avg_drain.
-# Print forecast with I and in the Q report, only if extras are enabled using X.
+# forecast.asm (Luis): average consumption and time to empty.
+# extras_after_tick passes the natural drain. extra_drain (Chen) holds
+# units a traverse removed in this same second, so the average sees both
+# once. R clears the average through forecast_reset.
 
 .data
 # Power forecast
@@ -13,7 +11,7 @@ forecast2: .asciiz " seconds.\n"
 forecast_unknown: .asciiz "Estimated time to empty: unavailable.\n"
 
 .text
-.globl forecast_update, forecast_print
+.globl forecast_update, forecast_print, forecast_reset
 
 ##################
 # EXTRA FEATURES #
@@ -23,6 +21,10 @@ forecast_unknown: .asciiz "Estimated time to empty: unavailable.\n"
 # Input: $a0 = units consumed this second
 # Updates average drain using fixed-point arithmetic
 forecast_update:
+
+    # Natural drain plus a traverse in this same second, counted once.
+    lw $t0, extra_drain
+    addu $a0, $a0, $t0
 
     # Ignore periods without consumption
     blez $a0, fu_end
@@ -62,6 +64,11 @@ fu_first:
     sw $t1, avg_drain
 
 fu_end:
+    jr $ra
+
+# R starts the average over, so the next life does not inherit the old rate.
+forecast_reset:
+    sw $zero, avg_drain
     jr $ra
 
 # Prints estimated seconds until battery reaches zero

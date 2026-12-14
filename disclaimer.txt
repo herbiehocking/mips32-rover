@@ -11,10 +11,12 @@ directly multiplying the charge by 16. This avoids a potential
 overflow when the battery charge is too large to be multiplied 
 by 16 in a 32-bit register.
 
-Victoria (Junrong Wang): AI was used in an assistant role for
-grammar checking and testing, teaching how to use MIPS and merge the asms. It was also used to draft and check
-the MIPS for the X switch, the mission report, the battery dropping
-part, procedures that were still empty, merged.asm.
+Victoria (Junrong Wang): AI was used in an assistant role for grammar
+checking, testing support, learning MIPS, and merging the assembly
+files. It was also used to draft and review MIPS code for the X switch,
+the mission report, battery drain, and procedures that were still empty.
+AI assisted with identifying and resolving integration issues in
+merged.asm and reviewing the changes in merged_fixed.asm.
 
 ################
 # PROGRESS #
@@ -36,7 +38,38 @@ pull request #32.
   unless the rover is offline or this is the reset second. If the
   charge reaches 0, the rover goes offline. T n also drops the
   battery through the same procedure, by 3n (do_traverse).
-Merge the asm files into one merged.asm
+- Merged the assembly files into one standalone merged.asm.
+- Integration and debugging (merged.asm and merged_fixed.asm):
+  During integration, several issues arose at the interfaces between the
+  command dispatcher, battery management, telemetry, and extra features.
+
+  When a C, S or D command reached the maximum battery capacity, the
+  charging procedure returned 0 even though the battery charge had been
+  updated. The dispatcher therefore skipped the mission report update.
+  This was resolved by returning 1 for capped charging commands and
+  recording the actual change in charge rather than the requested amount.
+
+  The status flags could also be outdated when I was entered immediately
+  after enabling the extra features with X. This was resolved by calling
+  flags_update when X enables the extras. The last successful operation
+  is now recorded even when extras are disabled, so that the status
+  remains consistent when they are enabled again.
+
+  Another issue was that the command prompt was printed before the
+  optional telemetry output, causing the gauge output to appear on the
+  same line as the prompt. The prompt was moved to the end of tick,
+  after all extra features had been updated.
+
+  The integrated version also moves main to the beginning of the file,
+  improves keyboard prompt redrawing, and gives offline rejection
+  precedence over syntax errors. Integer overflow in the battery gauge
+  and low-battery status checks was addressed using a 64-bit unsigned
+  product with division and overflow-safe threshold comparisons,
+  respectively.
+
+  These changes are present in merged_fixed.asm and renamed it to a new merged.asm. The comparison was
+  supported by AI-assisted static code review; full runtime verification
+  in MARS remains to be completed.
 
 Herbie Hocking
 From 20 Nov 2026. Set up the repository, the plan, the architecture,

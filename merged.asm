@@ -1,8 +1,21 @@
-# merged.asm
-# One file for the Moodle upload. Open this file on its own.
-# Initialize Program Counter to global main: ON.
-# This file is outside src/, so Assemble all files in directory does not pull the pieces in twice.
-# Delayed branching OFF. Popup dialog for input OFF.
+# Rover Power Controller - standalone MARS 4.5 submission.
+# Assemble this file only. Delayed branching OFF, popup input OFF.
+# Both default entry and "Initialize Program Counter to global main" work.
+# Connect Tools > Keyboard and Display MMIO Simulator to MIPS before Run.
+# Enter PDR, MBC and IBC in Run I/O. Type commands in the MMIO keyboard.
+# X toggles extras, I shows status when enabled, Q prints the enabled report.
+# Optional Bitmap Display: 8x8 units, 256x64 pixels, base 0x10040000. Connect before Run.
+
+        .text
+        .globl main
+main:
+        jal  config_read            # Ellie: stores PDR, MBC, IBC and prints the summary
+        lw   $t0, IBC
+        sw   $t0, charge            # charge = IBC
+        sw   $zero, offline         # start online
+        jal  event_loop             # Jin: returns once Q has been handled
+        li   $v0, 10                # exit
+        syscall
 
 # ===== src\data.asm =====
 # data.asm (Herbie): shared state and every message, used by all modules.
@@ -155,8 +168,8 @@ event_loop_keys:
 #   In:  nothing
 #   Out: $v0 = 1 when Enter was pressed (command_buffer holds the line), else 0
 #   Printable keys are stored in command_buffer (kept null-terminated) and echoed
-#   with syscall 11. Backspace removes the last character; the corrected line is
-#   shown at the next prompt reprint, since the Run I/O console cannot erase.
+#   with syscall 11. Backspace redraws the edited line on a fresh line
+#   because Run I/O cannot erase the preceding echo.
 #   Other control keys and keys past 63 characters are ignored.
 poll_keyboard:
         li   $t0, 0xFFFF0000
@@ -187,6 +200,9 @@ poll_keyboard:
         addiu $t3, $t3, 1
         sw   $t3, event_loop_len
 
+        # A second command can begin before the next telemetry tick.
+        lw   $t0, event_loop_bol
+        bnez $t0, poll_redraw
         move $a0, $t2                   # echo
         li   $v0, 11
         syscall
@@ -213,7 +229,12 @@ poll_keyboard_back:
         la   $t4, command_buffer
         addu $t4, $t4, $t3
         sb   $zero, 0($t4)
-        j    poll_keyboard_none
+        li   $a0, 10
+        li   $v0, 11
+        syscall
+poll_redraw:
+        # Tail call: the prompt echoes the entire buffer, including the new key.
+        j    event_loop_prompt
 
 # event_loop_prompt: print msg_prompt and the text typed so far.
 event_loop_prompt:
@@ -224,6 +245,7 @@ event_loop_prompt:
         li   $v0, 4
         syscall
         sw   $zero, event_loop_bol      # cursor is now after the prompt
+        move $v0, $zero                # a redraw is not a completed command
         jr   $ra
 
 # event_loop_newline: end the current line if the cursor is not at its start.
@@ -239,7 +261,7 @@ event_loop_newline_done:
         jr   $ra
 
 # print_telemetry: [t=mm:ss] Charge: c/MBC, plus msg_offline_tag when offline,
-#   then reprint msg_prompt and anything already typed.
+#   tick restores the input prompt after all optional output.
 #   In:  nothing (reads elapsed, charge, MBC, offline)
 #   Out: nothing
 print_telemetry:
@@ -289,7 +311,7 @@ print_telemetry_end:
         li   $t0, 1
         sw   $t0, event_loop_bol
 
-        jal  event_loop_prompt          # prompt and typed text again
+
 
         lw   $ra, 0($sp)
         addi $sp, $sp, 4
@@ -600,7 +622,7 @@ do_recharge:
     j restore
 
 no_confirm:
-    li $v0, 0
+    li $v0, 1                 # capped commands still count; dispatch measures actual gain
 
 restore:
     lw $ra, 0($sp)
@@ -651,7 +673,7 @@ solar_too_large:
     syscall
 
 solar_no_confirm:
-    move $v0, $zero
+    li $v0, 1                 # capped commands still count; dispatch measures actual gain
 
 solar_restore:
     lw $ra, 0($sp)
@@ -702,7 +724,7 @@ dock_too_large:
     syscall
 
 dock_no_confirm:
-    move $v0, $zero
+    li $v0, 1                 # capped commands still count; dispatch measures actual gain
 
 dock_restore:
     lw $ra, 0($sp)
@@ -1252,7 +1274,8 @@ toggle_extras:
         sw    $t0, extras_on
         beq   $t0, $zero, toggle_extras_off
 
-        jal   report_span            # first sample for lowest/highest charge
+        jal   report_span
+        jal   flags_update           # I can arrive before the first tick
         la    $a0, msg_extras_on
         j     toggle_extras_print
 
@@ -1297,11 +1320,13 @@ gauge_update:
         beq   $t1, $zero, gauge_out
 
         lw    $t0, charge
-        sll   $t2, $t0, 2
-        slt   $t3, $t2, $t1          # under 25%: red
+        addiu $t2, $t1, 3           # ceil(MBC / 4) fits after unsigned shift
+        srl   $t2, $t2, 2
+        sltu  $t3, $t0, $t2
         bne   $t3, $zero, gauge_red
-        sll   $t2, $t0, 1
-        slt   $t3, $t2, $t1          # under 50%: amber
+        addiu $t2, $t1, 1
+        srl   $t2, $t2, 1           # ceil(MBC / 2)
+        sltu  $t3, $t0, $t2
         bne   $t3, $zero, gauge_amber
         li    $s2, 0x0000FF00
         j     gauge_length
@@ -1312,10 +1337,9 @@ gauge_amber:
         li    $s2, 0x00FFBF00
 
 gauge_length:
-        li    $t2, 32
-        mul   $t0, $t0, $t2
-        divu  $t0, $t1
-        mflo  $s1                    # columns lit, 0 to 32
+        li    $a0, 32
+        jal   gauge_scaled
+        move  $s1, $v0
 
         move  $s3, $zero
 gauge_row:
@@ -1342,12 +1366,12 @@ gauge_next_row:
 gauge_text:
         la    $a0, msg_gauge_open
         jal   print_str
-        lw    $t0, charge
-        li    $t2, 10
-        mul   $t0, $t0, $t2
-        lw    $t1, MBC
-        divu  $t0, $t1
-        mflo  $s0                    # how many of the 10 marks are filled
+        li    $a0, 1000
+        jal   gauge_scaled
+        sw    $v0, 0($sp)            # tenths of a percent
+        li    $t2, 100
+        divu  $v0, $t2
+        mflo  $s0                    # filled text marks
         move  $s3, $zero
 gauge_mark:
         slti  $t0, $s3, 10
@@ -1365,12 +1389,7 @@ gauge_mark_ch:
 gauge_percent:
         la    $a0, msg_gauge_mid
         jal   print_str
-        lw    $t0, charge
-        li    $t2, 1000
-        mul   $t0, $t0, $t2
-        lw    $t1, MBC
-        divu  $t0, $t1
-        mflo  $t2                    # charge x 1000 / MBC
+        lw    $t2, 0($sp)
         li    $t3, 10
         divu  $t2, $t3
         mflo  $a0
@@ -1392,6 +1411,30 @@ gauge_out:
         lw    $s0, 16($sp)
         lw    $ra, 20($sp)
         addiu $sp, $sp, 24
+        jr    $ra
+
+# Return floor(charge * scale / MBC) in $v0 for scale $a0 = 32 or 1000.
+# Start with the high word as remainder. Feed in the low word one bit
+# at a time. Since remainder < MBC <= INT_MAX, doubling fits unsigned.
+gauge_scaled:
+        lw    $t0, charge
+        lw    $t1, MBC
+        multu $t0, $a0
+        mfhi  $t2
+        mflo  $v0
+        li    $t3, 32
+gauge_div_bit:
+        srl   $t4, $v0, 31
+        sll   $t2, $t2, 1
+        or    $t2, $t2, $t4
+        sll   $v0, $v0, 1
+        sltu  $t4, $t2, $t1
+        bnez  $t4, gauge_next_bit
+        subu  $t2, $t2, $t1
+        ori   $v0, $v0, 1
+gauge_next_bit:
+        addiu $t3, $t3, -1
+        bnez  $t3, gauge_div_bit
         jr    $ra
 
 # gauge_pixel: store one unit. $a0 = column, $a1 = row, $a2 = colour 0x00RRGGBB.
@@ -1520,8 +1563,9 @@ flags_update:
 flags_low:
         lw    $t0, charge
         lw    $t1, MBC
-        sll   $t2, $t0, 2            # charge x 4
-        slt   $t3, $t2, $t1          # below 25% of MBC
+        addiu $t2, $t1, 3
+        srl   $t2, $t2, 2           # charge < ceil(MBC / 4)
+        sltu  $t3, $t0, $t2
         beq   $t3, $zero, flags_cap
         ori   $s1, $s1, FLAG_LOW
 
@@ -1582,16 +1626,7 @@ flags_out:
 # Settings > Initialize Program Counter to global 'main' if defined.
 
         .text
-        .globl main, dispatch, tick, record_event, extras_after_tick
-
-main:
-        jal  config_read            # Ellie: stores PDR, MBC, IBC and prints the summary
-        lw   $t0, IBC
-        sw   $t0, charge            # charge = IBC
-        sw   $zero, offline         # start online
-        jal  event_loop             # Jin: returns once Q has been handled
-        li   $v0, 10                # exit
-        syscall
+        .globl dispatch, tick, record_event, extras_after_tick
 
 # dispatch: run one parsed command.
 #   In:  $a0 = command letter (0 if invalid), $a1 = n
@@ -1605,7 +1640,7 @@ dispatch:
         move  $s0, $a0
         move  $s1, $a1
 
-        beq   $s0, $zero, dispatch_invalid
+        # Offline rejection takes precedence over syntax errors.
 
         lw    $t0, offline
         beq   $t0, $zero, dispatch_online
@@ -1731,7 +1766,7 @@ tick_after_drain:
         move  $a0, $s1
         jal   extras_after_tick
         sw    $zero, extra_drain     # forecast has already added this second's traverse
-
+        jal   event_loop_prompt      # always last, including when extras are on
         lw    $s1, 4($sp)
         lw    $s0, 8($sp)
         lw    $ra, 12($sp)
@@ -1740,17 +1775,16 @@ tick_after_drain:
 
 # record_event: extras hook after a successful command.
 #   In:  $a0 = command letter, $a1 = change in charge
-#   Out: nothing. Returns at once when extras_on is 0.
+#   Keep the latest mode even while statistics are disabled.
 #   Calls: Victoria's counters, Chen's flags_update
 record_event:
         addiu $sp, $sp, -16
         sw    $ra, 12($sp)
-        sw    $a0, 8($sp)
+        sw    $a0, last_letter
         lw    $t0, extras_on
         beq   $t0, $zero, record_event_out
         jal   report_command
-        lw    $a0, 8($sp)
-        sw    $a0, last_letter       # S or D stays set across later ticks
+
         jal   flags_update
 record_event_out:
         lw    $ra, 12($sp)

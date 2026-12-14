@@ -12,7 +12,7 @@ BOOT
   charge = IBC; offline = 0
   event_loop (Jin)
     Enter pressed -> parse_command (Luis) -> dispatch (Herbie)
-      offline and not R or Q -> offline rejection message
+      offline and not R or Q -> offline rejection message (even for invalid input)
       C n -> add_charge(n)       S n, D n -> add_charge(2n)
       T n -> subtract_charge(3n)
       R   -> charge = IBC; reset_skip = 1
@@ -20,13 +20,14 @@ BOOT
       I   -> do_info if extras on, otherwise invalid
       X   -> toggle_extras (Victoria)
       invalid -> both invalid lines
-      success and extras on -> record_event
+      command ran -> record_event (counts only when extras are on)
     a second has passed -> tick (Herbie)
       elapsed + 1
       online and not reset_skip -> subtract_charge(PDR)
       reset_skip = 0
-      print_telemetry (Jin), then reprint the prompt
+      print_telemetry (Jin)
       extras_after_tick
+      event_loop_prompt (Jin): reprint the prompt and typed text
 ```
 
 ### Shared state
@@ -45,6 +46,14 @@ Defined once in `.data` and used across everyone's code. The charge only changes
 | `command_buffer` | The typed line, null-terminated, no newline |
 | `extras_on` | 1 when extras are switched on with `X`, else 0 |
 
+Three more are shared between modules but defined by the module that owns them:
+
+| Variable | Defined in | Holds |
+|---|---|---|
+| `extra_drain` | `drain.asm` | Charge a traverse removed this second, added into the forecast; `tick` clears it |
+| `last_letter` | `status.asm` | The latest command that ran, so the docked and solar flags survive later ticks |
+| `event_loop_bol` | `loop.asm` | 1 when the console cursor is at the start of a line |
+
 ## Code interface
 
 ### Procedures
@@ -59,23 +68,27 @@ Extras hooks return at once when `extras_on` is 0.
 | `parse_command` | Luis | `$a0` = line | `$v0` = letter or 0; `$v1` = n |
 | `add_charge` | Luis | `$a0` = amount | `$v0` = 1 if capped (prints cap error) |
 | `subtract_charge` | Chen | `$a0` = amount | `$v0` = 1 if newly offline (prints offline error) |
-| `do_recharge` / `do_solar` / `do_dock` | Luis | `$a0` = n | `$v0` = 1 on success; confirmation only if not capped |
-| `do_traverse` / `do_reset` | Chen | `$a0` = n | `$v0` = 1 on success; confirmation only if still online |
+| `do_recharge` / `do_solar` / `do_dock` | Luis | `$a0` = n | `$v0` = 1 when the command ran (a capped charge still counts); confirmation only if not capped |
+| `do_traverse` / `do_reset` | Chen | `$a0` = n | `$v0` = 1 when the command ran (going offline still counts); confirmation only if still online |
 | `dispatch` | Herbie | `$a0` = letter, `$a1` = n | `$v0` = 1 if quit |
-| `tick` | Herbie | | One second |
+| `tick` | Herbie | | One second: drain, telemetry, extras, then the prompt |
 | `event_loop` / `print_telemetry` | Jin | | Polls keyboard and clock; prints telemetry |
+| `event_loop_prompt` | Jin | | From `tick` and the keyboard: prints the prompt and anything typed |
 | `toggle_extras` | Victoria | | Flips `extras_on`; prints `Extras enabled.` or `Extras disabled.` |
-| `record_event` | Herbie (Victoria, Chen) | `$a0` = letter, `$a1` = change | Extras hook, from `dispatch` after a successful command: Victoria's counters, Chen's `flags_update` |
+| `record_event` | Herbie (Victoria, Chen) | `$a0` = letter, `$a1` = change | Extras hook, from `dispatch` after a command that ran: `report_command`, `flags_update` |
 | `extras_after_tick` | Herbie (Ellie, Luis, Chen, Victoria) | `$a0` = drain this second | Extras hook, from `tick`: `gauge_update`, `forecast_update`, `flags_update`, `report_update` |
 | `do_info` | Chen (Luis) | | Extras hook, from `dispatch` on `I`: status output, then `forecast_print` |
-| `report_print` | Victoria (Luis) | | Extras hook, from `do_quit`: mission report with the forecast |
+| `report_print` | Victoria (Luis) | | Extras hook, from `dispatch` on `Q`: mission report with the forecast |
 | `gauge_update` | Ellie | | Extra, from `extras_after_tick`: redraws the gauge |
 | `forecast_update` | Luis | `$a0` = drain this second | Extra, from `extras_after_tick`: updates the average |
 | `forecast_print` | Luis | | Extra, from `do_info` and `report_print`: prints time to empty |
 | `flags_update` | Chen | | Extra, from the hooks: updates the status flags and low-battery warning |
 | `report_update` | Victoria | `$a0` = drain this second | Extra, from `extras_after_tick`: updates min/max and offline time |
+| `report_command` | Victoria | `$a0` = letter, `$a1` = change | Extra, from `record_event`: counts the command and the energy it moved |
+| `report_span` | Victoria | | Extra, from `toggle_extras` and the report: samples the lowest and highest charge |
+| `forecast_reset` | Luis | | Extra, from `do_reset`: starts the average again |
 
-Only procedures called by someone else are listed; internal helpers (such as `poll_keyboard` or `do_quit`) are up to their owner.
+Only procedures called by someone else are listed; internal helpers (such as `poll_keyboard`) are up to their owner.
 
 ### Messages
 
@@ -129,6 +142,17 @@ Every string lives in Herbie's `.data` section under these labels, copied exactl
 - **Extras** are off by default and toggled with the `X` command, which prints `Extras enabled.` or `Extras disabled.`. Work on extras starts only once the core passes the sample scenario.
 - **`command_buffer`** holds the typed line null-terminated, with no newline.
 
+### Mission report (extra)
+
+Printed on `Q` before the closing line, only when extras are on. Nothing is counted while extras are off, and turning them off does not clear the counts.
+
+- **Commands:** each C, S, D, T and R that ran, including a capped charge and a traverse that goes offline. Invalid and rejected commands are not counted.
+- **Energy gained:** charge actually added by C, S and D.
+- **Energy spent:** charge actually removed by T, plus the drain each second.
+- **Lowest / highest charge:** sampled when `X` turns extras on, after every command and every second.
+- **Seconds offline:** seconds spent offline while extras are on.
+- Ends with the power forecast.
+
 ### Sample scenario (PDR 2, MBC 20, IBC 8, extras off)
 
 Telemetry also prints for the seconds in between; these lines must match exactly.
@@ -156,6 +180,6 @@ A test only passes after running it in MARS, not from reading the expected outpu
 - Offline: C/S/D/T print `Rover is offline. Perform a reset (R) to continue.`; R and Q work; no drain.
 - R restores the configured IBC, not 5.
 - Unknown, lowercase, missing, zero, negative or extra arguments: both invalid lines, charge unchanged.
-- `X` turns extras on and off; with extras off, `I` is invalid.
+- `X` turns extras on and off; with extras off, `I` is invalid and `Q` prints no mission report.
 - Huge n does not overflow; the clock rolls from 00:59 to 01:00.
 - Typing pauses mid-command: clock and drain keep going.

@@ -170,8 +170,10 @@ tick_after_drain:
 #   Keep the latest mode even while statistics are disabled.
 #   Calls: Victoria's counters, Chen's flags_update
 record_event:
-        addiu $sp, $sp, -16
-        sw    $ra, 12($sp)
+        addiu $sp, $sp, -8          # frame: $ra, $fp
+        sw    $ra, 4($sp)
+        sw    $fp, 0($sp)
+        addiu $fp, $sp, 4           # $fp marks the top of this frame
         sw    $a0, last_letter
         lw    $t0, extras_on
         beq   $t0, $zero, record_event_out
@@ -179,8 +181,9 @@ record_event:
 
         jal   flags_update
 record_event_out:
-        lw    $ra, 12($sp)
-        addiu $sp, $sp, 16
+        lw    $fp, 0($sp)
+        lw    $ra, 4($sp)
+        addiu $sp, $sp, 8
         jr    $ra
 
 # extras_after_tick: extras hook at the end of every tick.
@@ -188,18 +191,21 @@ record_event_out:
 #   Out: nothing. Returns at once when extras_on is 0.
 #   Calls: gauge_update, forecast_update, flags_update, report_update
 extras_after_tick:
-        addiu $sp, $sp, -16
-        sw    $ra, 12($sp)
-        sw    $a0, 8($sp)
+        addiu $sp, $sp, -12         # frame: $ra, $fp, drain this second
+        sw    $ra, 8($sp)
+        sw    $fp, 4($sp)
+        sw    $a0, 0($sp)           # kept for forecast_update and report_update
+        addiu $fp, $sp, 8           # $fp marks the top of this frame
         lw    $t0, extras_on
         beq   $t0, $zero, extras_after_tick_out
         jal   gauge_update
-        lw    $a0, 8($sp)
+        lw    $a0, 0($sp)
         jal   forecast_update
         jal   flags_update
-        lw    $a0, 8($sp)
+        lw    $a0, 0($sp)
         jal   report_update
 extras_after_tick_out:
-        lw    $ra, 12($sp)
-        addiu $sp, $sp, 16
+        lw    $fp, 4($sp)
+        lw    $ra, 8($sp)
+        addiu $sp, $sp, 12
         jr    $ra

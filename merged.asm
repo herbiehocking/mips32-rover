@@ -92,7 +92,8 @@ dispatch_reset:
         jal   do_reset
         j     dispatch_result
 
-# $v0 = 1 means the command succeeded. Record the actual charge delta.
+# $v0 = 1 means the command ran (a capped charge or going offline still counts).
+# Record the actual change in charge, not the requested amount.
 dispatch_result:
         beq   $v0, $zero, dispatch_zero
         lw    $t0, charge
@@ -130,7 +131,8 @@ dispatch_done:
 
 # tick: one second has passed.
 #   In:  nothing
-#   Out: nothing
+#   Out: nothing. Drains PDR unless offline or in a reset second, prints the
+#        telemetry line, runs the extras, then reprints the prompt.
 tick:
         addiu $sp, $sp, -16         # frame: $ra, $fp, $s0, $s1
         sw    $ra, 12($sp)
@@ -169,10 +171,12 @@ tick_after_drain:
         addiu $sp, $sp, 16
         jr    $ra
 
-# record_event: extras hook after a successful command.
+# record_event: extras hook after a command that ran.
 #   In:  $a0 = command letter, $a1 = change in charge
-#   Keep the latest mode even while statistics are disabled.
-#   Calls: Victoria's counters, Chen's flags_update
+#   Out: nothing. Always stores the letter in last_letter, so the status flags
+#        are right when extras are switched on; the rest returns at once when
+#        extras_on is 0.
+#   Calls: Victoria's report_command, Chen's flags_update
 record_event:
         addiu $sp, $sp, -8          # frame: $ra, $fp
         sw    $ra, 4($sp)

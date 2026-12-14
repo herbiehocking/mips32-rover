@@ -15,7 +15,7 @@ event_loop_next:  .word 0       # syscall 30 time (low word, ms) when the next t
 event_loop_bol:   .word 1       # 1 when the console cursor is at the start of a line
 
         .text
-        .globl event_loop, print_telemetry, event_loop_bol
+        .globl event_loop, print_telemetry, event_loop_bol, event_loop_prompt
 
 # event_loop: run until Q.
 #   In:  nothing
@@ -76,8 +76,8 @@ event_loop_keys:
 #   In:  nothing
 #   Out: $v0 = 1 when Enter was pressed (command_buffer holds the line), else 0
 #   Printable keys are stored in command_buffer (kept null-terminated) and echoed
-#   with syscall 11. Backspace removes the last character; the corrected line is
-#   shown at the next prompt reprint, since the Run I/O console cannot erase.
+#   with syscall 11. Backspace redraws the edited line on a fresh line
+#   because Run I/O cannot erase the preceding echo.
 #   Other control keys and keys past 63 characters are ignored.
 poll_keyboard:
         li   $t0, 0xFFFF0000
@@ -108,6 +108,9 @@ poll_keyboard:
         addiu $t3, $t3, 1
         sw   $t3, event_loop_len
 
+        # A second command can begin before the next telemetry tick.
+        lw   $t0, event_loop_bol
+        bnez $t0, poll_redraw
         move $a0, $t2                   # echo
         li   $v0, 11
         syscall
@@ -134,7 +137,12 @@ poll_keyboard_back:
         la   $t4, command_buffer
         addu $t4, $t4, $t3
         sb   $zero, 0($t4)
-        j    poll_keyboard_none
+        li   $a0, 10
+        li   $v0, 11
+        syscall
+poll_redraw:
+        # Tail call: the prompt echoes the entire buffer, including the new key.
+        j    event_loop_prompt
 
 # event_loop_prompt: print msg_prompt and the text typed so far.
 event_loop_prompt:
@@ -145,6 +153,7 @@ event_loop_prompt:
         li   $v0, 4
         syscall
         sw   $zero, event_loop_bol      # cursor is now after the prompt
+        move $v0, $zero                # a redraw is not a completed command
         jr   $ra
 
 # event_loop_newline: end the current line if the cursor is not at its start.
@@ -160,7 +169,7 @@ event_loop_newline_done:
         jr   $ra
 
 # print_telemetry: [t=mm:ss] Charge: c/MBC, plus msg_offline_tag when offline,
-#   then reprint msg_prompt and anything already typed.
+#   tick restores the input prompt after all optional output.
 #   In:  nothing (reads elapsed, charge, MBC, offline)
 #   Out: nothing
 print_telemetry:
@@ -210,7 +219,7 @@ print_telemetry_end:
         li   $t0, 1
         sw   $t0, event_loop_bol
 
-        jal  event_loop_prompt          # prompt and typed text again
+
 
         lw   $ra, 0($sp)
         addi $sp, $sp, 4

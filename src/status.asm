@@ -111,8 +111,9 @@ flags_update:
 flags_low:
         lw    $t0, charge
         lw    $t1, MBC
-        sll   $t2, $t0, 2            # charge x 4
-        slt   $t3, $t2, $t1          # below 25% of MBC
+        addiu $t2, $t1, 3
+        srl   $t2, $t2, 2           # charge < ceil(MBC / 4)
+        sltu  $t3, $t0, $t2
         beq   $t3, $zero, flags_cap
         ori   $s1, $s1, FLAG_LOW
 

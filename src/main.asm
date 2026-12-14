@@ -18,11 +18,13 @@ main:
 #   In:  $a0 = command letter (0 if invalid), $a1 = n
 #   Out: $v0 = 1 if the program should quit, else 0
 dispatch:
-        addiu $sp, $sp, -24
-        sw    $ra, 20($sp)
-        sw    $s0, 16($sp)          # command letter
-        sw    $s1, 12($sp)          # n
-        sw    $s2, 8($sp)           # charge before the command
+        addiu $sp, $sp, -20         # frame: $ra, $fp, $s0, $s1, $s2
+        sw    $ra, 16($sp)
+        sw    $fp, 12($sp)
+        sw    $s0, 8($sp)           # command letter
+        sw    $s1, 4($sp)           # n
+        sw    $s2, 0($sp)           # charge before the command
+        addiu $fp, $sp, 16          # $fp marks the top of this frame
         move  $s0, $a0
         move  $s1, $a1
 
@@ -86,11 +88,12 @@ dispatch_reset:
         jal   do_reset
         j     dispatch_result
 
-# $v0 = 1 means the command succeeded. Record the actual charge delta.
+# $v0 = 1 means the command ran (a capped charge or going offline still counts).
+# Record the actual change in charge, not the requested amount.
 dispatch_result:
         beq   $v0, $zero, dispatch_zero
         lw    $t0, charge
-        sub   $a1, $t0, $s2
+        subu  $a1, $t0, $s2
         move  $a0, $s0
         jal   record_event
 dispatch_zero:
@@ -114,21 +117,25 @@ dispatch_quit:
         li    $v0, 1
 
 dispatch_done:
-        lw    $s2, 8($sp)
-        lw    $s1, 12($sp)
-        lw    $s0, 16($sp)
-        lw    $ra, 20($sp)
-        addiu $sp, $sp, 24
+        lw    $s2, 0($sp)
+        lw    $s1, 4($sp)
+        lw    $s0, 8($sp)
+        lw    $fp, 12($sp)
+        lw    $ra, 16($sp)
+        addiu $sp, $sp, 20
         jr    $ra
 
 # tick: one second has passed.
 #   In:  nothing
-#   Out: nothing
+#   Out: nothing. Drains PDR unless offline or in a reset second, prints the
+#        telemetry line, runs the extras, then reprints the prompt.
 tick:
-        addiu $sp, $sp, -16
+        addiu $sp, $sp, -16         # frame: $ra, $fp, $s0, $s1
         sw    $ra, 12($sp)
-        sw    $s0, 8($sp)
-        sw    $s1, 4($sp)
+        sw    $fp, 8($sp)
+        sw    $s0, 4($sp)           # charge before the drain
+        sw    $s1, 0($sp)           # units removed this second
+        addiu $fp, $sp, 12          # $fp marks the top of this frame
 
         lw    $t0, elapsed
         addiu $t0, $t0, 1
@@ -153,19 +160,24 @@ tick_after_drain:
         jal   extras_after_tick
         sw    $zero, extra_drain     # forecast has already added this second's traverse
         jal   event_loop_prompt      # always last, including when extras are on
-        lw    $s1, 4($sp)
-        lw    $s0, 8($sp)
+        lw    $s1, 0($sp)
+        lw    $s0, 4($sp)
+        lw    $fp, 8($sp)
         lw    $ra, 12($sp)
         addiu $sp, $sp, 16
         jr    $ra
 
-# record_event: extras hook after a successful command.
+# record_event: extras hook after a command that ran.
 #   In:  $a0 = command letter, $a1 = change in charge
-#   Keep the latest mode even while statistics are disabled.
-#   Calls: Victoria's counters, Chen's flags_update
+#   Out: nothing. Always stores the letter in last_letter, so the status flags
+#        are right when extras are switched on; the rest returns at once when
+#        extras_on is 0.
+#   Calls: Victoria's report_command, Chen's flags_update
 record_event:
-        addiu $sp, $sp, -16
-        sw    $ra, 12($sp)
+        addiu $sp, $sp, -8          # frame: $ra, $fp
+        sw    $ra, 4($sp)
+        sw    $fp, 0($sp)
+        addiu $fp, $sp, 4           # $fp marks the top of this frame
         sw    $a0, last_letter
         lw    $t0, extras_on
         beq   $t0, $zero, record_event_out
@@ -173,8 +185,9 @@ record_event:
 
         jal   flags_update
 record_event_out:
-        lw    $ra, 12($sp)
-        addiu $sp, $sp, 16
+        lw    $fp, 0($sp)
+        lw    $ra, 4($sp)
+        addiu $sp, $sp, 8
         jr    $ra
 
 # extras_after_tick: extras hook at the end of every tick.
@@ -182,18 +195,21 @@ record_event_out:
 #   Out: nothing. Returns at once when extras_on is 0.
 #   Calls: gauge_update, forecast_update, flags_update, report_update
 extras_after_tick:
-        addiu $sp, $sp, -16
-        sw    $ra, 12($sp)
-        sw    $a0, 8($sp)
+        addiu $sp, $sp, -12         # frame: $ra, $fp, drain this second
+        sw    $ra, 8($sp)
+        sw    $fp, 4($sp)
+        sw    $a0, 0($sp)           # kept for forecast_update and report_update
+        addiu $fp, $sp, 8           # $fp marks the top of this frame
         lw    $t0, extras_on
         beq   $t0, $zero, extras_after_tick_out
         jal   gauge_update
-        lw    $a0, 8($sp)
+        lw    $a0, 0($sp)
         jal   forecast_update
         jal   flags_update
-        lw    $a0, 8($sp)
+        lw    $a0, 0($sp)
         jal   report_update
 extras_after_tick_out:
-        lw    $ra, 12($sp)
-        addiu $sp, $sp, 16
+        lw    $fp, 4($sp)
+        lw    $ra, 8($sp)
+        addiu $sp, $sp, 12
         jr    $ra

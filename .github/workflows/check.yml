@@ -12,3 +12,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/build.py --check
+
+  assemble:
+    name: src/ and merged.asm assemble in MARS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download MARS 4.5
+        run: |
+          curl -fsSL -o Mars.jar https://github.com/dpetersanderson/MARS/releases/download/v.4.5.1/Mars4_5.jar
+          echo "ac340b676ba2b62246b9df77e62f81ad4447bcfd329ab539716bcd09950b7096  Mars.jar" | sha256sum -c -
+      - name: Assemble src/
+        run: java -Djava.awt.headless=true -jar Mars.jar nc p a ae1 src/main.asm
+      - name: Assemble merged.asm
+        run: java -Djava.awt.headless=true -jar Mars.jar nc a ae1 merged.asm

@@ -18,11 +18,13 @@ main:
 #   In:  $a0 = command letter (0 if invalid), $a1 = n
 #   Out: $v0 = 1 if the program should quit, else 0
 dispatch:
-        addiu $sp, $sp, -24
-        sw    $ra, 20($sp)
-        sw    $s0, 16($sp)          # command letter
-        sw    $s1, 12($sp)          # n
-        sw    $s2, 8($sp)           # charge before the command
+        addiu $sp, $sp, -20         # frame: $ra, $fp, $s0, $s1, $s2
+        sw    $ra, 16($sp)
+        sw    $fp, 12($sp)
+        sw    $s0, 8($sp)           # command letter
+        sw    $s1, 4($sp)           # n
+        sw    $s2, 0($sp)           # charge before the command
+        addiu $fp, $sp, 16          # $fp marks the top of this frame
         move  $s0, $a0
         move  $s1, $a1
 
@@ -114,11 +116,12 @@ dispatch_quit:
         li    $v0, 1
 
 dispatch_done:
-        lw    $s2, 8($sp)
-        lw    $s1, 12($sp)
-        lw    $s0, 16($sp)
-        lw    $ra, 20($sp)
-        addiu $sp, $sp, 24
+        lw    $s2, 0($sp)
+        lw    $s1, 4($sp)
+        lw    $s0, 8($sp)
+        lw    $fp, 12($sp)
+        lw    $ra, 16($sp)
+        addiu $sp, $sp, 20
         jr    $ra
 
 # tick: one second has passed.

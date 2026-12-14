@@ -1,0 +1,20 @@
+=== ROVER POWER CONTROLLER v1.0 ===
+Configuration accepted. PDR = 2, MBC = 20, IBC = 8
+Rover online. Beginning telemetry.
+[t=00:03] Charge: 2/20
+Recharge accepted: +6 units.
+[t=00:04] Charge: 6/20
+Solar array aligned: +6 units.
+[t=00:05] Charge: 10/20
+Docked at charging station: +4 units.
+[t=00:06] Charge: 12/20
+Traverse executed: -6 units.
+[t=00:07] Charge: 4/20
+Error, maximum battery capacity reached! Capped to the Max.
+[t=00:08] Charge: 18/20
+[t=00:15] Charge: 4/20
+Error, charge level equal to or less than 0. Rover is offline!
+[t=00:16] Charge: 0/20  -- ROVER OFFLINE --
+Systems reset. Rover back online.
+[t=00:17] Charge: 8/20
+Telemetry link closed. Mission session ended.

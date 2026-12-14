@@ -142,6 +142,17 @@ Every string lives in Herbie's `.data` section under these labels, copied exactl
 - **Extras** are off by default and toggled with the `X` command, which prints `Extras enabled.` or `Extras disabled.`. Work on extras starts only once the core passes the sample scenario.
 - **`command_buffer`** holds the typed line null-terminated, with no newline.
 
+### Mission report (extra)
+
+Printed on `Q` before the closing line, only when extras are on. Nothing is counted while extras are off, and turning them off does not clear the counts.
+
+- **Commands:** each C, S, D, T and R that ran, including a capped charge and a traverse that goes offline. Invalid and rejected commands are not counted.
+- **Energy gained:** charge actually added by C, S and D.
+- **Energy spent:** charge actually removed by T, plus the drain each second.
+- **Lowest / highest charge:** sampled when `X` turns extras on, after every command and every second.
+- **Seconds offline:** seconds spent offline while extras are on.
+- Ends with the power forecast.
+
 ### Sample scenario (PDR 2, MBC 20, IBC 8, extras off)
 
 Telemetry also prints for the seconds in between; these lines must match exactly.
@@ -169,6 +180,6 @@ A test only passes after running it in MARS, not from reading the expected outpu
 - Offline: C/S/D/T print `Rover is offline. Perform a reset (R) to continue.`; R and Q work; no drain.
 - R restores the configured IBC, not 5.
 - Unknown, lowercase, missing, zero, negative or extra arguments: both invalid lines, charge unchanged.
-- `X` turns extras on and off; with extras off, `I` is invalid.
+- `X` turns extras on and off; with extras off, `I` is invalid and `Q` prints no mission report.
 - Huge n does not overflow; the clock rolls from 00:59 to 01:00.
 - Typing pauses mid-command: clock and drain keep going.

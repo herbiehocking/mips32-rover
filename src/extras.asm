@@ -15,7 +15,8 @@ toggle_extras:
         sw    $t0, extras_on
         beq   $t0, $zero, toggle_extras_off
 
-        jal   report_span            # first sample for lowest/highest charge
+        jal   report_span
+        jal   flags_update           # I can arrive before the first tick
         la    $a0, msg_extras_on
         j     toggle_extras_print
 

@@ -19,23 +19,26 @@ Tasks and progress are tracked on the **MIPS32 Rover** GitHub Project (repo › 
 
 ### `merged.asm`
 
-`merged.asm` in the project root is the same program in one file. Open that file, not a file in `src/`, and do not move it into `src/` or the pieces will be assembled twice.
+`merged.asm` is the whole program in one file. It is generated from `src/` by `tools/build.py`, so never edit it by hand: change the modules in `src/`, then rebuild it.
 
-1. In **Settings**, tick **Initialize Program Counter to global 'main' if defined** and **Permit extended (pseudo) instructions**. Untick **Delayed branching** and **Popup dialog for input syscalls**. **Assemble all files in directory** can stay ticked: `merged.asm` is outside `src/`.
-2. **File › Open** `merged.asm`, then **Run › Assemble** and **Run › Go**.
-3. **Tools › Keyboard and Display MMIO Simulator › Connect to MIPS.**
-4. Enter the configuration in the Run I/O console, then type commands in the MMIO keyboard. Type `X` to switch the extra features on or off.
+```
+python3 tools/build.py                   # write merged.asm
+python3 tools/build.py --check    # check merged.asm matches src/
+```
+
+To run it, open `merged.asm` in MARS, then follow steps 2 to 4 above. `main` comes first in the file, so it starts at `main` even without ***Initialize Program Counter to global 'main' if defined***.
 
 ## Contributing
 
 1. Github issues are assigned to each member: open the project board and check **My items**.
 2. Pull `main`, then make a branch for the issue: e.g. `git switch -c 7-subtract-charge`.
 3. Commit small and often.
-4. Open a pull request with `Closes #7` in the description. Someone else tests it in MARS before it is merged.
-5. Never commit directly to `main`.
+4. If you changed `src/`, run `python3 tools/build.py` and commit the updated `merged.asm` too.
+5. Open a pull request with `Closes #7` in the description. Someone else tests it in MARS before it is merged.
+6. Never commit directly to `main`.
 
 ## Submission
 
-- One `.asm` file, uploaded through the Moodle link (no email).
+- `merged.asm`, uploaded through the Moodle link (no email).
 - `disclaimer.txt` (contents to be agreed).
 - Each member submits their own IPAC form on Moodle.

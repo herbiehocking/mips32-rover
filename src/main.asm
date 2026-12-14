@@ -26,7 +26,7 @@ dispatch:
         move  $s0, $a0
         move  $s1, $a1
 
-        beq   $s0, $zero, dispatch_invalid
+        # Offline rejection takes precedence over syntax errors.
 
         lw    $t0, offline
         beq   $t0, $zero, dispatch_online
@@ -152,7 +152,7 @@ tick_after_drain:
         move  $a0, $s1
         jal   extras_after_tick
         sw    $zero, extra_drain     # forecast has already added this second's traverse
-
+        jal   event_loop_prompt      # always last, including when extras are on
         lw    $s1, 4($sp)
         lw    $s0, 8($sp)
         lw    $ra, 12($sp)
@@ -161,17 +161,16 @@ tick_after_drain:
 
 # record_event: extras hook after a successful command.
 #   In:  $a0 = command letter, $a1 = change in charge
-#   Out: nothing. Returns at once when extras_on is 0.
+#   Keep the latest mode even while statistics are disabled.
 #   Calls: Victoria's counters, Chen's flags_update
 record_event:
         addiu $sp, $sp, -16
         sw    $ra, 12($sp)
-        sw    $a0, 8($sp)
+        sw    $a0, last_letter
         lw    $t0, extras_on
         beq   $t0, $zero, record_event_out
         jal   report_command
-        lw    $a0, 8($sp)
-        sw    $a0, last_letter       # S or D stays set across later ticks
+
         jal   flags_update
 record_event_out:
         lw    $ra, 12($sp)

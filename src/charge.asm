@@ -29,7 +29,7 @@ do_recharge:
     j restore
 
 no_confirm:
-    li $v0, 0
+    li $v0, 1                 # capped commands still count; dispatch measures actual gain
 
 restore:
     lw $ra, 0($sp)
@@ -80,7 +80,7 @@ solar_too_large:
     syscall
 
 solar_no_confirm:
-    move $v0, $zero
+    li $v0, 1                 # capped commands still count; dispatch measures actual gain
 
 solar_restore:
     lw $ra, 0($sp)
@@ -131,7 +131,7 @@ dock_too_large:
     syscall
 
 dock_no_confirm:
-    move $v0, $zero
+    li $v0, 1                 # capped commands still count; dispatch measures actual gain
 
 dock_restore:
     lw $ra, 0($sp)

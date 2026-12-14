@@ -27,11 +27,13 @@ gauge_update:
         beq   $t1, $zero, gauge_out
 
         lw    $t0, charge
-        sll   $t2, $t0, 2
-        slt   $t3, $t2, $t1          # under 25%: red
+        addiu $t2, $t1, 3           # ceil(MBC / 4) fits after unsigned shift
+        srl   $t2, $t2, 2
+        sltu  $t3, $t0, $t2
         bne   $t3, $zero, gauge_red
-        sll   $t2, $t0, 1
-        slt   $t3, $t2, $t1          # under 50%: amber
+        addiu $t2, $t1, 1
+        srl   $t2, $t2, 1           # ceil(MBC / 2)
+        sltu  $t3, $t0, $t2
         bne   $t3, $zero, gauge_amber
         li    $s2, 0x0000FF00
         j     gauge_length
@@ -42,10 +44,9 @@ gauge_amber:
         li    $s2, 0x00FFBF00
 
 gauge_length:
-        li    $t2, 32
-        mul   $t0, $t0, $t2
-        divu  $t0, $t1
-        mflo  $s1                    # columns lit, 0 to 32
+        li    $a0, 32
+        jal   gauge_scaled
+        move  $s1, $v0
 
         move  $s3, $zero
 gauge_row:
@@ -72,12 +73,12 @@ gauge_next_row:
 gauge_text:
         la    $a0, msg_gauge_open
         jal   print_str
-        lw    $t0, charge
-        li    $t2, 10
-        mul   $t0, $t0, $t2
-        lw    $t1, MBC
-        divu  $t0, $t1
-        mflo  $s0                    # how many of the 10 marks are filled
+        li    $a0, 1000
+        jal   gauge_scaled
+        sw    $v0, 0($sp)            # tenths of a percent
+        li    $t2, 100
+        divu  $v0, $t2
+        mflo  $s0                    # filled text marks
         move  $s3, $zero
 gauge_mark:
         slti  $t0, $s3, 10
@@ -95,12 +96,7 @@ gauge_mark_ch:
 gauge_percent:
         la    $a0, msg_gauge_mid
         jal   print_str
-        lw    $t0, charge
-        li    $t2, 1000
-        mul   $t0, $t0, $t2
-        lw    $t1, MBC
-        divu  $t0, $t1
-        mflo  $t2                    # charge x 1000 / MBC
+        lw    $t2, 0($sp)
         li    $t3, 10
         divu  $t2, $t3
         mflo  $a0
@@ -122,6 +118,30 @@ gauge_out:
         lw    $s0, 16($sp)
         lw    $ra, 20($sp)
         addiu $sp, $sp, 24
+        jr    $ra
+
+# Return floor(charge * scale / MBC) in $v0 for scale $a0 = 32 or 1000.
+# Start with the high word as remainder. Feed in the low word one bit
+# at a time. Since remainder < MBC <= INT_MAX, doubling fits unsigned.
+gauge_scaled:
+        lw    $t0, charge
+        lw    $t1, MBC
+        multu $t0, $a0
+        mfhi  $t2
+        mflo  $v0
+        li    $t3, 32
+gauge_div_bit:
+        srl   $t4, $v0, 31
+        sll   $t2, $t2, 1
+        or    $t2, $t2, $t4
+        sll   $v0, $v0, 1
+        sltu  $t4, $t2, $t1
+        bnez  $t4, gauge_next_bit
+        subu  $t2, $t2, $t1
+        ori   $v0, $v0, 1
+gauge_next_bit:
+        addiu $t3, $t3, -1
+        bnez  $t3, gauge_div_bit
         jr    $ra
 
 # gauge_pixel: store one unit. $a0 = column, $a1 = row, $a2 = colour 0x00RRGGBB.

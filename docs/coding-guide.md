@@ -6,7 +6,7 @@ Starter material for each role. The snippets are teaching examples with TODOs, n
 
 ### MARS setup
 
-1. [Download MARS](https://computerscience.missouristate.edu/mars-mips-simulator.htm) and open it (Java required).
+1. [Download MARS 4.5](https://github.com/dpetersanderson/MARS/releases/tag/v.4.5.1) (`Mars4_5.jar`) and open it (Java required).
 2. In the **Settings** menu (MARS remembers these):
    - **On:** Assemble all files in directory; Initialize Program Counter to global 'main' if defined; Permit extended (pseudo) instructions and formats.
    - **Off:** Delayed branching; Popup dialog for input syscalls.

@@ -17,6 +17,15 @@ Tasks and progress are tracked on the **MIPS32 Rover** GitHub Project (repo › 
 3. Assemble and run. Enter the configuration in the Run I/O console, then type commands in the MMIO keyboard.
 4. Type `X` to switch the extra features on or off.
 
+### `merged.asm`
+
+`merged.asm` in the project root is the same program in one file. Open that file, not a file in `src/`, and do not move it into `src/` or the pieces will be assembled twice.
+
+1. In **Settings**, tick **Initialize Program Counter to global 'main' if defined** and **Permit extended (pseudo) instructions**. Untick **Delayed branching** and **Popup dialog for input syscalls**. **Assemble all files in directory** can stay ticked: `merged.asm` is outside `src/`.
+2. **File › Open** `merged.asm`, then **Run › Assemble** and **Run › Go**.
+3. **Tools › Keyboard and Display MMIO Simulator › Connect to MIPS.**
+4. Enter the configuration in the Run I/O console, then type commands in the MMIO keyboard. Type `X` to switch the extra features on or off.
+
 ## Contributing
 
 1. Github issues are assigned to each member: open the project board and check **My items**.

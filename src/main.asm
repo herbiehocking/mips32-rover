@@ -128,10 +128,12 @@ dispatch_done:
 #   In:  nothing
 #   Out: nothing
 tick:
-        addiu $sp, $sp, -16
+        addiu $sp, $sp, -16         # frame: $ra, $fp, $s0, $s1
         sw    $ra, 12($sp)
-        sw    $s0, 8($sp)
-        sw    $s1, 4($sp)
+        sw    $fp, 8($sp)
+        sw    $s0, 4($sp)           # charge before the drain
+        sw    $s1, 0($sp)           # units removed this second
+        addiu $fp, $sp, 12          # $fp marks the top of this frame
 
         lw    $t0, elapsed
         addiu $t0, $t0, 1
@@ -156,8 +158,9 @@ tick_after_drain:
         jal   extras_after_tick
         sw    $zero, extra_drain     # forecast has already added this second's traverse
         jal   event_loop_prompt      # always last, including when extras are on
-        lw    $s1, 4($sp)
-        lw    $s0, 8($sp)
+        lw    $s1, 0($sp)
+        lw    $s0, 4($sp)
+        lw    $fp, 8($sp)
         lw    $ra, 12($sp)
         addiu $sp, $sp, 16
         jr    $ra

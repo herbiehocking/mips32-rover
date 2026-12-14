@@ -94,7 +94,7 @@ dispatch_reset:
 dispatch_result:
         beq   $v0, $zero, dispatch_zero
         lw    $t0, charge
-        sub   $a1, $t0, $s2
+        subu  $a1, $t0, $s2
         move  $a0, $s0
         jal   record_event
 dispatch_zero:

@@ -13,7 +13,6 @@ event_loop:
         sw    $ra, 4($sp)
         sw    $s0, 0($sp)
         la    $s0, test_script
-        jal   event_loop_prompt
 
 driver_next:
         lb    $t0, 0($s0)

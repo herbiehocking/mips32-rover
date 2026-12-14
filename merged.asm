@@ -1096,8 +1096,6 @@ event_loop:
         addiu $a0, $a0, 1000
         sw   $a0, event_loop_next
 
-        jal  event_loop_prompt          # show the prompt straight away
-
 event_loop_clock:
         li   $v0, 30                    # $a0 = now (low word, ms)
         syscall

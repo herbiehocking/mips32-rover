@@ -1,8 +1,8 @@
-#############
-# USE OF AI #
-#############
+USE OF AI
+------------------------------
 
-Luis: AI was used to review and debug code and to explain unfamiliar 
+Luis: 
+AI was used to review and debug code and to explain unfamiliar 
 MIPS instructions, including divu, mflo and mfhi. These instructions 
 perform unsigned integer division and retrieve the quotient and 
 remainder. They were used in the power forecast to estimate the 
@@ -11,123 +11,62 @@ directly multiplying the charge by 16. This avoids a potential
 overflow when the battery charge is too large to be multiplied 
 by 16 in a 32-bit register.
 
-Victoria (Junrong Wang): AI was used in an assistant role for grammar
+---
+
+Victoria (Junrong Wang): 
+AI was used in an assistant role for grammar
 checking, testing support, learning MIPS, and merging the assembly
 files. It was also used to draft and review MIPS code for the X switch,
 the mission report, battery drain, and procedures that were still empty.
-AI assisted with identifying and resolving integration issues in
-merged.asm and reviewing the changes in merged_fixed.asm.
 
-################
-# PROGRESS #
-################
+---
 
-Taken from the GitHub history of herbiehocking/mips32-rover.
-main is at a9b6013 (13 Dec 2026), which merges pull request #32.
+Herbie:
 
-Victoria (Junrong Wang)
-Commit 60c050f, 13 Dec 2026, "VictoriaJunrongWang's part", merged by
-pull request #32.
-- src/extras.asm: the X switch.
-- src/report.asm: the mission report printed on Q.
-- src/main.asm: dispatch, the one-second tick, and the extras hooks,
-  so those procedures run.
-- Battery dropping, written after that commit and not yet pushed.
-  src/drain.asm subtract_charge is the only procedure that lowers
-  the charge. src/main.asm tick calls it once a second with PDR,
-  unless the rover is offline or this is the reset second. If the
-  charge reaches 0, the rover goes offline. T n also drops the
-  battery through the same procedure, by 3n (do_traverse).
-- Merged the assembly files into one standalone merged.asm.
-- Integration and debugging (merged.asm and merged_fixed.asm):
-  During integration, several issues arose at the interfaces between the
-  command dispatcher, battery management, telemetry, and extra features.
+---
 
-  When a C, S or D command reached the maximum battery capacity, the
-  charging procedure returned 0 even though the battery charge had been
-  updated. The dispatcher therefore skipped the mission report update.
-  This was resolved by returning 1 for capped charging commands and
-  recording the actual change in charge rather than the requested amount.
+Chen:
 
-  The status flags could also be outdated when I was entered immediately
-  after enabling the extra features with X. This was resolved by calling
-  flags_update when X enables the extras. The last successful operation
-  is now recorded even when extras are disabled, so that the status
-  remains consistent when they are enabled again.
+---
 
-  Another issue was that the command prompt was printed before the
-  optional telemetry output, causing the gauge output to appear on the
-  same line as the prompt. The prompt was moved to the end of tick,
-  after all extra features had been updated.
+Ellie:
 
-  The integrated version also moves main to the beginning of the file,
-  improves keyboard prompt redrawing, and gives offline rejection
-  precedence over syntax errors. Integer overflow in the battery gauge
-  and low-battery status checks was addressed using a 64-bit unsigned
-  product with division and overflow-safe threshold comparisons,
-  respectively.
+---
 
-  These changes are present in merged_fixed.asm and renamed it to a new merged.asm. The comparison was
-  supported by AI-assisted static code review; full runtime verification
-  in MARS remains to be completed.
+Jing:
 
-Herbie Hocking
-From 20 Nov 2026. Set up the repository, the plan, the architecture,
-the coding guide, the shared data and messages, and the procedure
-stubs (commit 0b7fcee, 1 Dec 2026). Also added the docs site and the
-pull-request template.
 
-Ellie Hwang (elliehhj)
-- a6e483d, 4 Dec 2026: print_str and print_int in src/config.asm.
-- d92761b, 8 Dec 2026: parse_positive in src/config.asm.
-- 45836bf, 12 Dec 2026: startup configuration in src/config.asm
-  (PDR, MBC, IBC), merged in pull request #31.
+EXTRA FEATURES
+------------------------------
 
-Jin (Mr Jing Hua Liang)
-All in src/loop.asm.
-- b563877, 7 Dec 2026: blocking event loop.
-- e6109d9, 7 Dec 2026: MMIO keyboard polling and the syscall 30 clock.
-- a47a2bb, 7 Dec 2026: print_telemetry, and the prompt printed again
-  after each telemetry line.
+All extras are off by default, so the required output matches the brief
+exactly. Type X to switch them on or off ("Extras enabled." / "Extras
+disabled."). With extras off, I is an invalid command and Q prints no report.
 
-Luis (Luis LC / Luis Lamiable)
-Commit 59a167f, 7 Dec 2026, merged in pull request #28.
-- src/parse.asm: command parser.
-- src/charge.asm: recharge, solar align, and dock.
-- src/forecast.asm: power forecast.
-- src/backlog/luis.asm: earlier test copy. It is not part of merged.asm.
-- disclaimer.txt: his own AI note and the forecast description.
-Also e97276b, 20 Nov 2026: task allocation in the README.
+1) MISSION CONTROL GAUGE
+Every second, a battery bar is drawn on the Bitmap Display: green, amber
+below 50% of MBC, red below 25%. A text bar and the percentage to one
+decimal place are also printed, so the reading works without the display.
+Bitmap Display settings: unit 8x8, display 256x64, base address 0x10040000
+(heap). Connect it to MIPS before running.
 
-Chen (git author cyc-p)
-Commit 9c6bce6, 8 Dec 2026, "#14 #15 done", on branch chen-branch only.
-It is not merged into main. The commit fills subtract_charge,
-do_traverse, and do_reset in src/drain.asm.
-Commit 2222016, 20 Nov 2026, added a screenshot and did not change
-the program.
+2) POWER FORECAST
+Estimates the seconds until the battery is empty. It keeps a running
+average of consumption (natural drain plus any traverse), stored in fixed
+point with 4 fractional bits; each second that uses charge, the average
+moves halfway towards the latest value, so recent consumption counts most.
+Time to empty is the charge divided by the average. Shown by I and in the
+mission report. R restarts the average.
 
-On main, src/drain.asm, src/gauge.asm, and src/status.asm are still
-the stubs from Herbie's skeleton. Victoria's battery dropping, the
-gauge, the status register, and merged.asm are on this computer and
-are not in the GitHub history yet.
+3) ROVER STATUS REGISTER
+The rover's state is packed into one word with bit flags: online, low
+battery (below 25% of MBC), at capacity, docked and solar aligned. The I
+command prints the word in binary, then each flag, then the forecast. A
+warning and a tone (MIDI, syscall 31) mark low battery turning on, and a
+tone marks the rover going offline. A traverse that would empty the
+battery is preceded by "Warning: traverse will exhaust the battery."
 
-##################
-# EXTRA FEATURES #
-##################
-
-A) POWER FORECAST (To be reviewed)
-
-The power forecast estimates how many seconds the rover can operate
-before its battery runs out. It uses an average of recent battery 
-consumption, giving more importance to the latest values. Fixed-point 
-arithmetic is used to preserve fractional values by reserving 4 bits
-for the fractional part.
-
-The estimated time remaining is calculated by dividing the current 
-battery charge by the average consumption rate. Once integrated, 
-the forecast will consider both natural battery drain (PDR) and 
-additional consumption from traversal commands (T n).
-
-The forecast will be displayed using the I command and in the mission
-report when quitting with Q, provided that extra features have been 
-enabled using X.
+4) MISSION REPORT
+Printed on Q before the closing line: how many times each command ran,
+energy gained and spent, lowest and highest charge, seconds spent offline,
+and the forecast.

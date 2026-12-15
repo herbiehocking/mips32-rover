@@ -34,6 +34,9 @@ Ellie:
 ---
 
 Jing:
+AI was used for explaining, testing, troubleshooting, and guidance on the
+GitHub workflow. It was also used to draft and review code for the event loop, 
+MMIO keyboard polling, the syscall 30 clock and the telemetry line
 
 
 EXTRA FEATURES

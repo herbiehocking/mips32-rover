@@ -1,4 +1,4 @@
-# config.asm (Ellie): startup configuration, number parsing and print helpers.
+# config.asm: startup configuration, number parsing and print helpers.
 
         .text
         .globl config_read, parse_positive, print_str, print_int

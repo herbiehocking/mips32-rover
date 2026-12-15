@@ -1,4 +1,4 @@
-# drain.asm (Chen): removing charge, going offline, and the T and R commands.
+# drain.asm: removing charge, going offline, and the T and R commands.
 
         .data
         .globl extra_drain

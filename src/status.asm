@@ -1,6 +1,6 @@
-# status.asm (Chen): extra, the rover status register and the I command.
+# status.asm: extra, the rover status register and the I command.
 # One word, packed with masks. I prints it in binary, then the decoded flags,
-# then Luis's forecast. A tone plays when low-battery or offline turns on.
+# then the forecast. A tone plays when low-battery or offline turns on.
 
         .eqv FLAG_ONLINE 1
         .eqv FLAG_LOW    2

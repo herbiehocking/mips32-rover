@@ -1,4 +1,4 @@
-# gauge.asm (Ellie): extra, the Mission Control gauge on the Bitmap Display.
+# gauge.asm: extra, the Mission Control gauge on the Bitmap Display.
 # Tools > Bitmap Display: unit 8x8, display 256x64, base 0x10040000, then Connect.
 # That is 32 columns by 8 rows. A text bar and a one-decimal percentage are
 # printed as well, so the reading is still there with the display disconnected.

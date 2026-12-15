@@ -1,6 +1,6 @@
-# report.asm (Victoria): the mission report printed on Q when extras are on.
+# report.asm: the mission report printed on Q when extras are on.
 # Counters for C S D T R, energy gained and spent, lowest and highest charge,
-# seconds offline, then Luis's forecast_print.
+# seconds offline, then forecast_print.
 # Everything here returns at once while extras_on is 0.
 
         .data
@@ -163,7 +163,7 @@ report_update_out:
         addiu $sp, $sp, 16
         jr    $ra
 
-# report_print: print the report, then Luis's forecast.
+# report_print: print the report, then the forecast.
 #   Called on Q. Returns at once when extras are off, so the sample output stays exact.
 report_print:
         addiu $sp, $sp, -16

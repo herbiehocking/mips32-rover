@@ -1,4 +1,4 @@
-# extras.asm (Victoria): the X command that switches the extras on and off.
+# extras.asm: the X command that switches the extras on and off.
 
         .text
         .globl toggle_extras

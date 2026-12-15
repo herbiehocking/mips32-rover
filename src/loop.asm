@@ -1,4 +1,4 @@
-# loop.asm (Jin): the event loop (keyboard and clock) and the telemetry line.
+# loop.asm: the event loop (keyboard and clock) and the telemetry line.
 #
 # Console layout: the prompt stays on the last line with whatever has been typed.
 # A telemetry line always starts on a fresh line, then the prompt and the typed
@@ -46,7 +46,7 @@ event_loop_clock:
         addiu $t0, $t0, 1000            # schedule the following second
         sw   $t0, event_loop_next
         jal  event_loop_newline         # anything tick prints starts on a fresh line
-        jal  tick                       # Herbie: drain, print_telemetry, extras
+        jal  tick                       # drain, print_telemetry, extras
         j    event_loop_clock           # catch up if more than one second has passed
 
 event_loop_keys:
@@ -54,10 +54,10 @@ event_loop_keys:
         beq  $v0, $zero, event_loop_clock
 
         la   $a0, command_buffer
-        jal  parse_command              # Luis: $v0 = letter or 0, $v1 = n
+        jal  parse_command              # $v0 = letter or 0, $v1 = n
         move $a0, $v0
         move $a1, $v1
-        jal  dispatch                   # Herbie: $v0 = 1 if quit
+        jal  dispatch                   # $v0 = 1 if quit
         move $t0, $v0
 
         sw   $zero, event_loop_len      # clear the line for the next command

@@ -1,5 +1,5 @@
-# forecast.asm (Luis): average consumption and time to empty.
-# extras_after_tick passes the natural drain. extra_drain (Chen) holds
+# forecast.asm: average consumption and time to empty.
+# extras_after_tick passes the natural drain. extra_drain (drain.asm) holds
 # units a traverse removed in this same second, so the average sees both
 # once. R clears the average through forecast_reset.
 

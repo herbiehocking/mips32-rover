@@ -1,4 +1,4 @@
-# data.asm (Herbie): shared state and every message, used by all modules.
+# data.asm: shared state and every message, used by all modules.
 # Never retype a message: load its label (la $a0, msg_x). Text is copied exactly from the brief.
 # Complete lines end with \n; parts that continue on the same line do not.
 
@@ -24,7 +24,7 @@ command_buffer: .space 64       # typed line, null-terminated, no newline
         .globl msg_err_cap, msg_err_offline, msg_err_rejected, msg_err_invalid
         .globl msg_reset, msg_quit, msg_extras_on, msg_extras_off, msg_newline
 
-# Ellie: startup
+# Startup
 msg_banner:       .asciiz "=== ROVER POWER CONTROLLER v1.0 ===\n"
 msg_ask_pdr:      .asciiz "Enter power drain rate PDR (units/sec) [default 1]: "
 msg_ask_mbc:      .asciiz "Enter maximum battery capacity MBC [default 15]: "
@@ -34,7 +34,7 @@ msg_cfg_mbc:      .asciiz ", MBC = "
 msg_cfg_ibc:      .asciiz ", IBC = "                            # then the IBC value, then msg_newline
 msg_online:       .asciiz "Rover online. Beginning telemetry.\n"
 
-# Jin: prompt and telemetry ([t=mm:ss] Charge: c/MBC)
+# Prompt and telemetry ([t=mm:ss] Charge: c/MBC)
 msg_prompt:       .asciiz "Command (C n | S n | D n | T n | R | Q): "
 msg_t_open:       .asciiz "[t="
 msg_colon:        .asciiz ":"
@@ -42,26 +42,26 @@ msg_t_charge:     .asciiz "] Charge: "
 msg_slash:        .asciiz "/"
 msg_offline_tag:  .asciiz "  -- ROVER OFFLINE --\n"             # two leading spaces; ends the line
 
-# Luis: charging confirmations (then n, then msg_units)
+# Charging confirmations (then n, then msg_units)
 msg_recharge:     .asciiz "Recharge accepted: +"
 msg_solar:        .asciiz "Solar array aligned: +"
 msg_dock:         .asciiz "Docked at charging station: +"
 msg_err_cap:      .asciiz "Error, maximum battery capacity reached! Capped to the Max.\n"
 
-# Chen: traverse, offline and reset
+# Traverse, offline and reset
 msg_traverse:     .asciiz "Traverse executed: -"
 msg_err_offline:  .asciiz "Error, charge level equal to or less than 0. Rover is offline!\n"
 msg_reset:        .asciiz "Systems reset. Rover back online.\n"
 
-# Luis and Chen: ends every confirmation
+# Ends every confirmation
 msg_units:        .asciiz " units.\n"
 
-# Herbie: dispatch and quit
+# Dispatch and quit
 msg_err_rejected: .asciiz "Rover is offline. Perform a reset (R) to continue.\n"
 msg_err_invalid:  .asciiz "Invalid command. Use C n | S n | D n | T n | R | Q.\nn should be positive\n"
 msg_quit:         .asciiz "Telemetry link closed. Mission session ended.\n"
 
-# Victoria: extras switch
+# Extras switch
 msg_extras_on:    .asciiz "Extras enabled.\n"
 msg_extras_off:   .asciiz "Extras disabled.\n"
 

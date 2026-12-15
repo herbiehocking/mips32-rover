@@ -1,4 +1,4 @@
-# main.asm (Herbie): entry point, command dispatch, the one-second tick and the extras hooks.
+# main.asm: entry point, command dispatch, the one-second tick and the extras hooks.
 # Run with Settings > Assemble all files in directory, and
 # Settings > Initialize Program Counter to global 'main' if defined.
 
@@ -6,11 +6,11 @@
         .globl main, dispatch, tick, record_event, extras_after_tick
 
 main:
-        jal  config_read            # Ellie: stores PDR, MBC, IBC and prints the summary
+        jal  config_read            # stores PDR, MBC, IBC and prints the summary
         lw   $t0, IBC
         sw   $t0, charge            # charge = IBC
         sw   $zero, offline         # start online
-        jal  event_loop             # Jin: returns once Q has been handled
+        jal  event_loop             # returns once Q has been handled
         li   $v0, 10                # exit
         syscall
 
@@ -172,7 +172,7 @@ tick_after_drain:
 #   Out: nothing. Always stores the letter in last_letter, so the status flags
 #        are right when extras are switched on; the rest returns at once when
 #        extras_on is 0.
-#   Calls: Victoria's report_command, Chen's flags_update
+#   Calls: report_command, flags_update
 record_event:
         addiu $sp, $sp, -8          # frame: $ra, $fp
         sw    $ra, 4($sp)

@@ -69,7 +69,7 @@ Extras hooks return at once when `extras_on` is 0.
 | `add_charge` | Luis | `$a0` = amount | `$v0` = 1 if capped (prints cap error) |
 | `subtract_charge` | Chen | `$a0` = amount | `$v0` = 1 if newly offline (prints offline error) |
 | `do_recharge` / `do_solar` / `do_dock` | Luis | `$a0` = n | `$v0` = 1 when the command ran (a capped charge still counts); confirmation only if not capped |
-| `do_traverse` / `do_reset` | Chen | `$a0` = n | `$v0` = 1 when the command ran (going offline still counts); confirmation only if still online |
+| `do_traverse` / `do_reset` | Chen | `$a0` = n (T only) | `$v0` = 1 when the command ran (going offline still counts); confirmation only if still online; with extras on, T warns first if it will empty the battery |
 | `dispatch` | Herbie | `$a0` = letter, `$a1` = n | `$v0` = 1 if quit |
 | `tick` | Herbie | | One second: drain, telemetry, extras, then the prompt |
 | `event_loop` / `print_telemetry` | Jin | | Polls keyboard and clock; prints telemetry |
@@ -92,7 +92,7 @@ Only procedures called by someone else are listed; internal helpers (such as `po
 
 ### Messages
 
-Every string lives in Herbie's `.data` section under these labels, copied exactly from the brief. Never retype a message: load its label. Complete lines end with `\n` in the `.asciiz`; parts that continue on the same line do not.
+Every required message lives in `data.asm` under these labels, copied exactly from the brief; the extras' own text lives in their modules. Never retype a message: load its label. Complete lines end with `\n` in the `.asciiz`; parts that continue on the same line do not.
 
 | Label | Exact text | Printed by |
 |---|---|---|
@@ -124,23 +124,48 @@ Every string lives in Herbie's `.data` section under these labels, copied exactl
 | `msg_extras_on` | `Extras enabled.` | Victoria |
 | `msg_extras_off` | `Extras disabled.` | Victoria |
 
-### Register conventions
+### Conventions
 
+- Each module lives in its own file under `src/`. Any label another file uses must be declared with `.globl`, including `main` and the shared state. `tools/build.py` combines the modules into `merged.asm`.
 - Arguments in `$a0` to `$a3`, results in `$v0` and `$v1`; `$t` registers can be overwritten by any call.
-- Save `$ra` (and any `$s` you change) on the stack in procedures that call `jal`.
+- A procedure that calls another saves `$ra` and `$fp`, sets the frame pointer, and saves any `$s` it changes (Lecture 9):
+
+```mips
+my_procedure:
+    addiu $sp, $sp, -12     # frame: $ra, $fp, $s0
+    sw    $ra, 8($sp)
+    sw    $fp, 4($sp)
+    sw    $s0, 0($sp)       # saved because the body uses $s0
+    addiu $fp, $sp, 8       # $fp marks the top of this frame
+
+    # ... body, including jal other_procedure ...
+
+    lw    $s0, 0($sp)       # restore in reverse
+    lw    $fp, 4($sp)
+    lw    $ra, 8($sp)
+    addiu $sp, $sp, 12
+    jr    $ra
+```
+
 - Prefix internal labels with the procedure name (`add_charge_capped:`).
 - Never reword the required messages.
 
+### Useful syscalls
+
+Put the number in `$v0`, the arguments in `$a0` to `$a3`, then `syscall`.
+
+| `$v0` | Does | Arguments / result |
+|---|---|---|
+| 1 | Print integer | `$a0` = integer |
+| 4 | Print string | `$a0` = address of a null-terminated string |
+| 8 | Read string | `$a0` = buffer, `$a1` = length (blocks until Enter; adds a newline) |
+| 10 | Exit | |
+| 11 | Print character | `$a0` = character |
+| 30 | System time | `$a0` = low word, `$a1` = high word, in milliseconds |
+| 31 | Play a MIDI tone | `$a0` = pitch, `$a1` = duration (ms), `$a2` = instrument, `$a3` = volume |
+| 35 | Print integer in binary | `$a0` = integer |
+
 ## Behaviour
-
-### Rules
-
-- **Telemetry prints every second.** After each line, the prompt and anything already typed are printed again.
-- **Invalid input always prints both lines:** `Invalid command. Use C n | S n | D n | T n | R | Q.` then `n should be positive`.
-- **IBC > MBC** asks for IBC again and keeps the first two values.
-- **Offline marker** has two spaces: `0/20  -- ROVER OFFLINE --`.
-- **Extras** are off by default and toggled with the `X` command, which prints `Extras enabled.` or `Extras disabled.`. Work on extras starts only once the core passes the sample scenario.
-- **`command_buffer`** holds the typed line null-terminated, with no newline.
 
 ### Mission report (extra)
 
@@ -156,7 +181,7 @@ Printed on `Q` before the closing line, only when extras are on. Nothing is coun
 ### Sample scenario (PDR 2, MBC 20, IBC 8, extras off)
 
 Telemetry also prints for the seconds in between; these lines must match exactly.
-A test only passes after running it in MARS, not from reading the expected output.
+Checked automatically on every pull request (`tests/sample_test.py`).
 
 | Time / input | Expected output | Why |
 |---|---|---|
@@ -172,14 +197,18 @@ A test only passes after running it in MARS, not from reading the expected outpu
 | `R` | `Systems reset. Rover back online.` then `[t=00:17] Charge: 8/20` | Back to IBC; no drain this second |
 | `Q` | `Telemetry link closed. Mission session ended.` | No further telemetry |
 
-### Edge cases
+### Rules and edge cases
 
+- Telemetry prints every second; after each line, the prompt and anything already typed are printed again.
+- IBC > MBC asks for IBC again and keeps the first two values.
+- The offline marker has two spaces: `0/20  -- ROVER OFFLINE --`.
 - Enter at every prompt gives PDR 1, MBC 15, IBC 5.
 - Landing exactly on MBC: normal confirmation, no cap error.
 - Drain alone reaches 0: offline error with no command typed.
-- Offline: C/S/D/T print `Rover is offline. Perform a reset (R) to continue.`; R and Q work; no drain.
+- Offline: anything but R and Q (including invalid input, `I` and `X`) prints `Rover is offline. Perform a reset (R) to continue.`; no drain.
 - R restores the configured IBC, not 5.
 - Unknown, lowercase, missing, zero, negative or extra arguments: both invalid lines, charge unchanged.
-- `X` turns extras on and off; with extras off, `I` is invalid and `Q` prints no mission report.
-- Huge n does not overflow; the clock rolls from 00:59 to 01:00.
+- Extras are off by default. `X` turns them on and off, printing `Extras enabled.` or `Extras disabled.`; with extras off, `I` is invalid and `Q` prints no mission report.
+- n too large for 32 bits is invalid; a large valid n caps the charge (C, S, D) or takes the rover offline (T) without overflowing. The clock rolls from 00:59 to 01:00.
 - Typing pauses mid-command: clock and drain keep going.
+- Typing before the first second: the prompt appears with the first key.

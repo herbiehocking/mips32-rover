@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rover Power Controller</title>
-<meta name="description" content="Team plan, architecture, tests and coding guide for the COMP0068 MIPS32 rover coursework, rendered from the repo's Markdown.">
+<meta name="description" content="Team plan, architecture and tests for the COMP0068 MIPS32 rover coursework, rendered from the repo's Markdown.">
 <style>
 :root{
   --bg:#f7f8fc;--card:#fff;--ink:#21263b;--muted:#657088;--line:#e1e5ee;
@@ -81,12 +81,6 @@ td code{white-space:nowrap}
 .error{color:var(--note-ink);background:var(--note-bg);padding:14px;border-radius:9px}
 @media(max-width:870px){.people,.boxes{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:580px){header{padding:30px 16px}td code{white-space:normal}}
-@media print{
-  header{background:#fff!important;color:#222;padding:12px 0}.eyebrow,header p{color:#333!important}
-  .toolbar,.meta{display:none!important}main{padding:0}body{background:#fff}
-  .panel{display:block!important;break-before:page}.person,.box,.metric{break-inside:avoid}
-  pre{background:#f1f1f1;color:#111;white-space:pre-wrap}
-}
 </style>
 </head>
 <body>
@@ -98,7 +92,6 @@ td code{white-space:nowrap}
     <a class="pill" href="https://github.com/herbiehocking/mips32-rover">GitHub repo</a>
     <a class="pill" href="https://github.com/herbiehocking/mips32-rover/issues">Issues</a>
     <a class="pill" href="https://github.com/users/herbiehocking/projects/1">Project board</a>
-    <button class="pill" onclick="window.print()">Print / PDF</button>
   </div>
 </header>
 <main>
@@ -119,9 +112,8 @@ const TABS = [
   {id: 'plan',         label: 'Plan',         src: 'plan.md',              group: 'h3'},
   {id: 'architecture', label: 'Architecture', src: 'architecture.md',      group: 'h3', until: '\n## Behaviour'},
   {id: 'tests',        label: 'Tests',        src: 'architecture.md',      group: 'h3', from: '\n## Behaviour'},
-  {id: 'coding-guide', label: 'Coding guide', src: 'coding-guide.md',      group: 'h3'},
 ];
-const DOC_TAB = {'README': 'overview', 'plan': 'plan', 'architecture': 'architecture', 'coding-guide': 'coding-guide'};
+const DOC_TAB = {'README': 'overview', 'plan': 'plan', 'architecture': 'architecture'};
 const files = {};
 const getFile = src => files[src] ||= fetch(src, {cache: 'no-cache'}).then(r => {
   if (!r.ok) throw new Error(src + ': ' + r.status);
@@ -144,7 +136,7 @@ function sliceMarkdown(md, tab) {
 function rewriteLinks(root) {
   root.querySelectorAll('a[href]').forEach(a => {
     const href = a.getAttribute('href');
-    const doc = href.match(/(?:^|\/)(README|plan|architecture|coding-guide)\.md(?:#.*)?$/);
+    const doc = href.match(/(?:^|\/)(README|plan|architecture)\.md(?:#.*)?$/);
     if (doc) a.href = '#' + DOC_TAB[doc[1]];
     else if (!/^(https?:|mailto:|#)/.test(href)) a.href = REPO + '/blob/main/' + href.replace(/^\.?\//, '');
   });

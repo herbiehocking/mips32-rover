@@ -20,11 +20,10 @@ loop uses syscall 30 to track elapsed time between keyboard polls.
 We also examined how switching extras off pauses the command counters
 and energy totals without clearing them.
 
-AI was also used to assist with reviewing the integrated program,
-identifying potential integer overflow issues and developing temporary
-test cases to verify command behaviour in MARS. It helped us debug the
-code and integrate each team member's contribution into a single MIPS
-program.
+AI also assisted with reviewing the integration of each team member's
+contribution, debugging the combined program, identifying potential
+integer overflow issues and developing temporary test cases to verify
+command behaviour in MARS.
 
 ##################
 # EXTRA FEATURES #

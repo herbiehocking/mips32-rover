@@ -1,12 +1,10 @@
-# data.asm: shared state and every message, used by all modules.
-# Never retype a message: load its label (la $a0, msg_x). Text is copied exactly from the brief.
-# Complete lines end with \n; parts that continue on the same line do not.
+# ===== Shared state and console messages =====
 
         .data
 
-# ---------- Shared state (docs/architecture.md, Shared state) ----------
+# Shared state
         .globl charge, IBC, PDR, MBC, elapsed, offline, reset_skip, extras_on, command_buffer
-charge:         .word 0         # current charge, always 0 to MBC; only add_charge/subtract_charge change it
+charge:         .word 0         # current charge in units, from 0 to MBC
 IBC:            .word 5         # initial battery charge (restored by R)
 PDR:            .word 1         # power drain rate, units per second
 MBC:            .word 15        # maximum battery capacity
@@ -16,7 +14,7 @@ reset_skip:     .word 0         # 1 if R was used this second (skip that drain)
 extras_on:      .word 0         # 1 when extras are switched on with X
 command_buffer: .space 64       # typed line, null-terminated, no newline
 
-# ---------- Messages (docs/architecture.md, Messages) ----------
+# Only complete messages end with \n.
         .globl msg_banner, msg_ask_pdr, msg_ask_mbc, msg_ask_ibc
         .globl msg_cfg_pdr, msg_cfg_mbc, msg_cfg_ibc, msg_online
         .globl msg_prompt, msg_t_open, msg_colon, msg_t_charge, msg_slash, msg_offline_tag
@@ -40,7 +38,7 @@ msg_t_open:       .asciiz "[t="
 msg_colon:        .asciiz ":"
 msg_t_charge:     .asciiz "] Charge: "
 msg_slash:        .asciiz "/"
-msg_offline_tag:  .asciiz "  -- ROVER OFFLINE --\n"             # two leading spaces; ends the line
+msg_offline_tag:  .asciiz "  -- ROVER OFFLINE --\n"             # two spaces before the offline marker
 
 # Charging confirmations (then n, then msg_units)
 msg_recharge:     .asciiz "Recharge accepted: +"
@@ -65,5 +63,5 @@ msg_quit:         .asciiz "Telemetry link closed. Mission session ended.\n"
 msg_extras_on:    .asciiz "Extras enabled.\n"
 msg_extras_off:   .asciiz "Extras disabled.\n"
 
-# Anyone: ends a line that finishes with a number
+# Shared newline for output that ends with a number
 msg_newline:      .asciiz "\n"

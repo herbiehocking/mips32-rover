@@ -1,4 +1,4 @@
-# drain.asm: removing charge, going offline, and the T and R commands.
+# ===== Battery drain, traversal and reset =====
 
         .data
         .globl extra_drain
@@ -35,7 +35,7 @@ subtract_charge_done:
 # do_traverse: T n, removes 3n.
 #   In:  $a0 = n
 #   Out: $v0 = 1. Prints the confirmation only when the rover stays online.
-#   A huge n is compared with the charge before the multiply, so 3n cannot overflow.
+#   If n exceeds INT_MAX / 3, drain the remaining charge without multiplying.
 do_traverse:
         addiu $sp, $sp, -16
         sw    $ra, 12($sp)

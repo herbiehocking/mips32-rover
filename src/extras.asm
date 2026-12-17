@@ -1,4 +1,4 @@
-# extras.asm: the X command that switches the extras on and off.
+# ===== Extras switch (X) =====
 
         .text
         .globl toggle_extras
@@ -16,7 +16,7 @@ toggle_extras:
         beq   $t0, $zero, toggle_extras_off
 
         jal   report_span
-        jal   flags_update           # I can arrive before the first tick
+        jal   flags_update           # initialise flags in case the operator types I before the next tick
         la    $a0, msg_extras_on
         j     toggle_extras_print
 

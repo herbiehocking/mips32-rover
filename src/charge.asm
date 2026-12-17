@@ -1,5 +1,9 @@
+# ===== Recharge, solar alignment and docking =====
+
 .text
 .globl add_charge, do_recharge, do_solar, do_dock
+
+# C, S and D return 1 even when capped. Dispatch records the actual gain.
 
 do_recharge:
 
@@ -29,7 +33,7 @@ do_recharge:
     j restore
 
 no_confirm:
-    li $v0, 1                 # capped commands still count; dispatch measures actual gain
+    li $v0, 1
 
 restore:
     lw $ra, 0($sp)
@@ -80,7 +84,7 @@ solar_too_large:
     syscall
 
 solar_no_confirm:
-    li $v0, 1                 # capped commands still count; dispatch measures actual gain
+    li $v0, 1
 
 solar_restore:
     lw $ra, 0($sp)
@@ -131,7 +135,7 @@ dock_too_large:
     syscall
 
 dock_no_confirm:
-    li $v0, 1                 # capped commands still count; dispatch measures actual gain
+    li $v0, 1
 
 dock_restore:
     lw $ra, 0($sp)

@@ -1,4 +1,4 @@
-# gauge.asm: extra, the Mission Control gauge on the Bitmap Display.
+# ===== Mission Control battery gauge =====
 # Tools > Bitmap Display: unit 8x8, display 256x64, base 0x10040000, then Connect.
 # That is 32 columns by 8 rows. A text bar and a one-decimal percentage are
 # printed as well, so the reading is still there with the display disconnected.
@@ -109,7 +109,7 @@ gauge_percent:
         la    $a0, msg_gauge_pct
         jal   print_str
         li    $t0, 1
-        sw    $t0, event_loop_bol    # the line is finished, so the next tick does not add a blank line
+        sw    $t0, event_loop_bol    # the percentage already ends with a newline
 
 gauge_out:
         lw    $s3, 4($sp)

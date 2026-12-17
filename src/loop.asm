@@ -1,4 +1,4 @@
-# loop.asm: the event loop (keyboard and clock) and the telemetry line.
+# ===== Keyboard input, clock and telemetry =====
 #
 # Console layout: the prompt stays on the last line with whatever has been typed.
 # A telemetry line always starts on a fresh line, then the prompt and the typed
@@ -40,7 +40,7 @@ event_loop_clock:
         li   $v0, 30                    # $a0 = now (low word, ms)
         syscall
         lw   $t0, event_loop_next
-        subu $t1, $a0, $t0              # now - due; still correct when the low word wraps
+        subu $t1, $a0, $t0              # time since the deadline, even if the low word wrapped
         bltz $t1, event_loop_keys       # not due yet
 
         addiu $t0, $t0, 1000            # schedule the following second

@@ -1,6 +1,5 @@
-# status.asm: extra, the rover status register and the I command.
-# One word, packed with masks. I prints it in binary, then the decoded flags,
-# then the forecast. A tone plays when low-battery or offline turns on.
+# ===== Rover status register and alerts =====
+# I prints the status word in binary, decodes each flag and shows the forecast.
 
         .eqv FLAG_ONLINE 1
         .eqv FLAG_LOW    2
@@ -11,7 +10,7 @@
         .data
         .globl last_letter
 status:       .word 0
-last_letter:  .word 0          # latest successful command, so dock/solar survive a tick
+last_letter:  .word 0          # last executed C, S, D, T or R, retained between ticks
 msg_status:   .asciiz "Status: "
 msg_flag_online: .asciiz "\nOnline: "
 msg_low:      .asciiz "\nLow battery: "

@@ -1,75 +1,65 @@
-USE OF AI
-------------------------------
+#############
+# USE OF AI #
+#############
 
-Luis: 
-AI was used to review and debug code and to explain unfamiliar 
-MIPS instructions, including divu, mflo and mfhi. These instructions 
-perform unsigned integer division and retrieve the quotient and 
-remainder. They were used in the power forecast to estimate the 
-remaining battery time using fixed-point arithmetic, without 
-directly multiplying the charge by 16. This avoids a potential 
-overflow when the battery charge is too large to be multiplied 
-by 16 in a 32-bit register.
+We used generative AI as a tutor when learning unfamiliar MIPS
+instructions and MARS tools. We explored how polling the keyboard
+through memory-mapped I/O (MMIO) lets the clock keep running while
+the operator types, and how writing a colour to a memory address
+updates a cell on the Bitmap Display.
 
----
+For the rover status register, we learnt how to use .eqv to name the
+bit masks for individual flags in a single word. We worked through two
+examples of overflow prevention. The battery gauge uses multu to keep
+the full product in HI and LO. The forecast uses divu, mflo and mfhi
+to obtain the quotient and remainder without first multiplying the
+charge by 16.
 
-Victoria (Junrong Wang): 
-AI was used in an assistant role for grammar
-checking, testing support, learning MIPS, and merging the assembly
-files. It was also used to draft and review MIPS code for the X switch,
-the mission report, battery drain, and procedures that were still empty.
+To understand the timing of the battery drain, we traced how the event
+loop uses syscall 30 to track elapsed time between keyboard polls.
+We also examined how switching extras off pauses the command counters
+and energy totals without clearing them.
 
----
+AI was also used to assist with reviewing the integrated program,
+identifying potential integer overflow issues and developing temporary
+test cases to verify command behaviour in MARS. It helped us debug the
+code and integrate each team member's contribution into a single MIPS
+program.
 
-Herbie:
+##################
+# EXTRA FEATURES #
+##################
 
----
-
-Chen:
-
----
-
-Ellie:
-
----
-
-Jing:
-AI was used for explaining, testing, troubleshooting, and guidance on the
-GitHub workflow. It was also used to draft and review code for the event loop, 
-MMIO keyboard polling, the syscall 30 clock and the telemetry line
-
-
-EXTRA FEATURES
-------------------------------
-
-All extras are off by default, so the required output matches the brief
-exactly. Type X to switch them on or off ("Extras enabled." / "Extras
-disabled."). With extras off, I is an invalid command and Q prints no report.
+All extras are off by default. Type X to switch them on or off.
+The program prints "Extras enabled." or "Extras disabled." to confirm.
+With extras off, I is an invalid command and Q prints no report.
 
 1) MISSION CONTROL GAUGE
-Every second, a battery bar is drawn on the Bitmap Display: green, amber
-below 50% of MBC, red below 25%. A text bar and the percentage to one
-decimal place are also printed, so the reading works without the display.
-Bitmap Display settings: unit 8x8, display 256x64, base address 0x10040000
-(heap). Connect it to MIPS before running.
+The Bitmap Display updates every second. The bar is green at 50% of
+MBC or above, amber from 25% to below 50%, and red below 25%.
+The console also shows a text bar and the percentage to one decimal
+place, so the gauge works without the display.
+Set the unit size to 8x8, the display to 256x64 and the base address
+to 0x10040000 (heap). Connect the Bitmap Display to MIPS before running.
 
 2) POWER FORECAST
 Estimates the seconds until the battery is empty. It keeps a running
 average of consumption (natural drain plus any traverse), stored in fixed
-point with 4 fractional bits; each second that uses charge, the average
+point with 4 fractional bits. Each second that uses charge, the average
 moves halfway towards the latest value, so recent consumption counts most.
 Time to empty is the charge divided by the average. Shown by I and in the
 mission report. R restarts the average.
 
 3) ROVER STATUS REGISTER
-The rover's state is packed into one word with bit flags: online, low
-battery (below 25% of MBC), at capacity, docked and solar aligned. The I
+Five bits in one word show whether the rover is online, low on battery
+(below 25% of MBC), at capacity, docked or solar aligned. The I
 command prints the word in binary, then each flag, then the forecast. A
 warning and a tone (MIDI, syscall 31) mark low battery turning on, and a
 tone marks the rover going offline. A traverse that would empty the
 battery is preceded by "Warning: traverse will exhaust the battery."
 
 4) MISSION REPORT
-Printed on Q before the closing line: how many times each command ran,
-energy gained and spent, lowest and highest charge, seconds spent offline,
-and the forecast.
+Q prints the report before the closing line. It lists counts for C, S,
+D, T and R, energy gained and spent, lowest and highest charge, seconds
+offline and the forecast. Turning extras off pauses the counters without
+clearing them.

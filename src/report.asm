@@ -1,7 +1,5 @@
-# report.asm: the mission report printed on Q when extras are on.
-# Counters for C S D T R, energy gained and spent, lowest and highest charge,
-# seconds offline, then forecast_print.
-# Everything here returns at once while extras_on is 0.
+# ===== Mission report =====
+# Turning extras off pauses the counters without clearing them.
 
         .data
 event_counts:     .word 0, 0, 0, 0, 0     # C, S, D, T, R
@@ -30,7 +28,7 @@ msg_report_units:   .asciiz " units"
         .text
         .globl report_update, report_print, report_command, report_span
 
-# report_command: count one successful command and the energy it moved.
+# report_command: count an executed command and record the actual energy change.
 #   In:  $a0 = command letter, $a1 = signed change in charge (after - before)
 #   Called from record_event. R is counted and does not change the energy totals.
 report_command:
@@ -112,7 +110,7 @@ count_event:
         sw    $t2, 0($t1)
         jr    $ra
 
-# report_span: fold the current charge into the lowest/highest sample.
+# report_span: update the minimum and maximum charge seen so far.
 report_span:
         lw    $t0, charge
         lw    $t1, report_ready
@@ -164,7 +162,7 @@ report_update_out:
         jr    $ra
 
 # report_print: print the report, then the forecast.
-#   Called on Q. Returns at once when extras are off, so the sample output stays exact.
+#   Q prints the report only when extras are enabled.
 report_print:
         addiu $sp, $sp, -16
         sw    $ra, 12($sp)

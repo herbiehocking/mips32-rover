@@ -1,4 +1,4 @@
-# config.asm: startup configuration, number parsing and print helpers.
+# ===== Startup configuration, number parsing and output =====
 
         .text
         .globl config_read, parse_positive, print_str, print_int

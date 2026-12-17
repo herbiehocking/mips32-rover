@@ -1,6 +1,4 @@
-# main.asm: entry point, command dispatch, the one-second tick and the extras hooks.
-# Run with Settings > Assemble all files in directory, and
-# Settings > Initialize Program Counter to global 'main' if defined.
+# ===== Startup, command dispatch and the one-second tick =====
 
         .text
         .globl main, dispatch, tick, record_event, extras_after_tick
@@ -24,7 +22,7 @@ dispatch:
         sw    $s0, 8($sp)           # command letter
         sw    $s1, 4($sp)           # n
         sw    $s2, 0($sp)           # charge before the command
-        addiu $fp, $sp, 16          # $fp marks the top of this frame
+        addiu $fp, $sp, 16          # point to the saved return address
         move  $s0, $a0
         move  $s1, $a1
 
@@ -135,7 +133,7 @@ tick:
         sw    $fp, 8($sp)
         sw    $s0, 4($sp)           # charge before the drain
         sw    $s1, 0($sp)           # units removed this second
-        addiu $fp, $sp, 12          # $fp marks the top of this frame
+        addiu $fp, $sp, 12
 
         lw    $t0, elapsed
         addiu $t0, $t0, 1
@@ -169,15 +167,14 @@ tick_after_drain:
 
 # record_event: extras hook after a command that ran.
 #   In:  $a0 = command letter, $a1 = change in charge
-#   Out: nothing. Always stores the letter in last_letter, so the status flags
-#        are right when extras are switched on; the rest returns at once when
-#        extras_on is 0.
+#   Out: nothing. Keep the last command even when extras are off so the
+#        docked and solar flags are correct when extras are enabled.
 #   Calls: report_command, flags_update
 record_event:
         addiu $sp, $sp, -8          # frame: $ra, $fp
         sw    $ra, 4($sp)
         sw    $fp, 0($sp)
-        addiu $fp, $sp, 4           # $fp marks the top of this frame
+        addiu $fp, $sp, 4
         sw    $a0, last_letter
         lw    $t0, extras_on
         beq   $t0, $zero, record_event_out
@@ -199,7 +196,7 @@ extras_after_tick:
         sw    $ra, 8($sp)
         sw    $fp, 4($sp)
         sw    $a0, 0($sp)           # kept for forecast_update and report_update
-        addiu $fp, $sp, 8           # $fp marks the top of this frame
+        addiu $fp, $sp, 8
         lw    $t0, extras_on
         beq   $t0, $zero, extras_after_tick_out
         jal   gauge_update

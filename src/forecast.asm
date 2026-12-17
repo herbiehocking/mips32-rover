@@ -1,10 +1,6 @@
-# forecast.asm: average consumption and time to empty.
-# extras_after_tick passes the natural drain. extra_drain (drain.asm) holds
-# units a traverse removed in this same second, so the average sees both
-# once. R clears the average through forecast_reset.
+# ===== Power forecast =====
 
 .data
-# Power forecast
 avg_drain: .word 0
 forecast1: .asciiz "Estimated time to empty: "
 forecast2: .asciiz " seconds.\n"
@@ -13,13 +9,8 @@ forecast_unknown: .asciiz "Estimated time to empty: unavailable.\n"
 .text
 .globl forecast_update, forecast_print, forecast_reset
 
-##################
-# EXTRA FEATURES #
-##################
-
-#Power forecast
-# Input: $a0 = units consumed this second
-# Updates average drain using fixed-point arithmetic
+# forecast_update: update the average consumption using four fractional bits.
+#   In: $a0 = natural drain this second. extra_drain holds the traversal cost.
 forecast_update:
 
     # Natural drain plus a traverse in this same second, counted once.
@@ -66,7 +57,7 @@ fu_first:
 fu_end:
     jr $ra
 
-# R starts the average over, so the next life does not inherit the old rate.
+# R clears the average so the forecast uses only consumption since reset.
 forecast_reset:
     sw $zero, avg_drain
     jr $ra

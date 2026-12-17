@@ -1,12 +1,11 @@
+# ===== Command parsing =====
+
 .text
 .globl parse_command
 
-############
-# COMMANDS #
-############
-
-# Returns command in $v0 and argument in $v1
-# Invalid commands return 0 in both registers
+# parse_command: read the command letter and its optional argument.
+#   In:  $a0 = address of the command string
+#   Out: $v0 = command letter, $v1 = argument. Both are 0 for invalid input.
 parse_command:
 
     lb $t0, 0($a0)
